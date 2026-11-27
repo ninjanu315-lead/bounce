@@ -43,6 +43,16 @@ let distancePx = 0;
 let level = 1;
 let slicesGenerated = 0;
 
+// --- HAPTICS ---
+let lastVibeTime = 0;
+function vibrate(pattern, cooldownMs = 0) {
+  if (!navigator.vibrate) return;
+  const now = performance.now();
+  if (now - lastVibeTime < cooldownMs) return;
+  navigator.vibrate(pattern);
+  lastVibeTime = now;
+}
+
 // Player physics
 let player = {
   x: 0,
@@ -193,11 +203,13 @@ function enableGyro() {
 }
 
 startBtn.addEventListener("click", () => {
+  vibrate(15);
   enableGyro();
   resetGame();
 });
 
 arrowBtn.addEventListener("click", () => {
+  vibrate(12);
   currentArrowIdx = (currentArrowIdx + 1) % ARROWS.length;
   arrowNameEl.textContent = ARROWS[currentArrowIdx].name;
 });
@@ -281,12 +293,14 @@ function update(dt) {
     player.speed -= activeWallDrag * dt;
     player.scraping = -1;
     spawnSparks(player.x - 10, arrowY, 1);
+    vibrate(15, 75);
   } else if (player.x > rightWall) {
     player.x = rightWall;
     player.vx = Math.min(0, player.vx * -0.2);
     player.speed -= activeWallDrag * dt;
     player.scraping = 1;
     spawnSparks(player.x + 10, arrowY, -1);
+    vibrate(15, 75);
   }
 
   player.speed = Math.min(arrow.maxSpeed, Math.max(0, player.speed));
@@ -300,6 +314,7 @@ function update(dt) {
         s.orb.collected = true;
         player.boostTimer = 0.7;
         player.speed = Math.min(arrow.maxSpeed, player.speed + 110);
+        vibrate([20, 30, 35]);
       }
     }
   }
@@ -328,6 +343,7 @@ function update(dt) {
   // Stall-out game over
   if (player.speed < MIN_SPEED) {
     running = false;
+    vibrate([60, 40, 120]);
     overlayTitle.textContent = "STALLED OUT";
     overlayDesc.innerHTML = `Reached <b>${Math.floor(distancePx / 15)} m</b> • Level ${level}<br>Tap below for a fresh random track.`;
     startBtn.textContent = "TRY AGAIN";
