@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Drift HUD</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="device-frame">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top Navigation HUD -->
+    <div class="hud-top">
+      <div class="hud-meta">
+        <span id="zoneSubtitle">SYSTEM READY</span>
+        <span id="levelBadge">LVL 1</span>
+      </div>
+      <div id="zoneTitle" class="hud-title">Open Road</div>
+      <div class="progress-row">
+        <div class="progress-track">
+          <div id="speedBar" class="progress-fill"></div>
+        </div>
+        <span id="distanceText">0 m</span>
+      </div>
+    </div>
+
+    <!-- Bottom-Left Arrow Switcher -->
+    <button id="arrowBtn" class="glass-btn" title="Switch Arrow">
+      <span class="btn-icon">↑</span>
+      <span id="arrowName" class="btn-label">Starter</span>
+    </button>
+
+    <!-- Start / Game Over Overlay -->
+    <div id="overlay" class="overlay">
+      <h1 id="overlayTitle">DRIFT HUD</h1>
+      <p id="overlayDesc">Tilt phone or use ← / → keys.<br>Avoid wall drag. Keep your momentum.</p>
+      <button id="startBtn" class="start-btn">START RUN</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
