@@ -424,3 +424,31 @@ html, body {
 .result-actions .btn-primary { width: 100%; }
 .result-sub-actions { display: flex; gap: 10px; }
 .result-sub-actions .btn-outline { flex: 1; }
+/* --- CUSTOM ARCHITECTURAL SCROLLBAR --- */
+.map-viewport,
+.garage-body {
+  scrollbar-width: thin;
+  scrollbar-color: var(--moss) #000000;
+}
+
+.map-viewport::-webkit-scrollbar,
+.garage-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.map-viewport::-webkit-scrollbar-track,
+.garage-body::-webkit-scrollbar-track {
+  background: #000000;
+  border-left: 1px solid var(--moss-dim);
+}
+
+.map-viewport::-webkit-scrollbar-thumb,
+.garage-body::-webkit-scrollbar-thumb {
+  background: var(--moss);
+  border-radius: 3px;
+}
+
+.map-viewport::-webkit-scrollbar-thumb:hover,
+.garage-body::-webkit-scrollbar-thumb:hover {
+  background: var(--emerald);
+}
