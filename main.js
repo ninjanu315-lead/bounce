@@ -88,6 +88,13 @@
 
   function renderVisibleMapNodes() {
     const scrollTop = mapViewport.scrollTop;
+    // Parallax wave for the living background fog as you scroll
+    const orbs = document.querySelectorAll("#mapAmbient .ambient-orb");
+    if (orbs.length === 3) {
+      orbs[0].style.translate = `${Math.sin(scrollTop * 0.0025) * 45}px ${Math.cos(scrollTop * 0.0018) * 35}px`;
+      orbs[1].style.translate = `${Math.cos(scrollTop * 0.0022) * -50}px ${Math.sin(scrollTop * 0.002) * 40}px`;
+      orbs[2].style.translate = `${Math.sin(scrollTop * 0.003) * 35}px ${Math.cos(scrollTop * 0.0025) * -30}px`;
+    }
     const viewH = mapViewport.clientHeight || window.innerHeight;
     const width = mapSpacer.clientWidth || Math.min(window.innerWidth, 520);
 

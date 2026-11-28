@@ -156,6 +156,7 @@ html, body {
   overflow-y: auto;
   overflow-x: hidden;
   position: relative;
+  z-index: 2;
   touch-action: pan-y;
   background:
     linear-gradient(to right, rgba(107, 143, 99, 0.05) 1px, transparent 1px) 0 0 / 40px 40px,
@@ -451,4 +452,65 @@ html, body {
 .map-viewport::-webkit-scrollbar-thumb:hover,
 .garage-body::-webkit-scrollbar-thumb:hover {
   background: var(--emerald);
+}
+/* --- LIVING MAP ATMOSPHERE --- */
+.map-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #000000;
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  will-change: transform, translate;
+}
+
+.orb-1 {
+  width: 65vmax;
+  height: 65vmax;
+  top: -15%;
+  left: -15%;
+  background: radial-gradient(circle, rgba(107, 143, 99, 0.28) 0%, rgba(107, 143, 99, 0) 70%);
+  animation: fogWiggle1 16s ease-in-out infinite alternate;
+}
+
+.orb-2 {
+  width: 55vmax;
+  height: 55vmax;
+  bottom: -10%;
+  right: -15%;
+  background: radial-gradient(circle, rgba(57, 255, 136, 0.14) 0%, rgba(57, 255, 136, 0) 68%);
+  animation: fogWiggle2 21s ease-in-out infinite alternate;
+}
+
+.orb-3 {
+  width: 50vmax;
+  height: 50vmax;
+  top: 35%;
+  left: 25%;
+  background: radial-gradient(circle, rgba(107, 143, 99, 0.18) 0%, rgba(57, 255, 136, 0.05) 45%, rgba(0, 0, 0, 0) 72%);
+  animation: fogWiggle3 18s ease-in-out infinite alternate;
+}
+
+@keyframes fogWiggle1 {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(10%, 14%) scale(1.12); }
+  100% { transform: translate(-6%, 22%) scale(0.96); }
+}
+
+@keyframes fogWiggle2 {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(-14%, -10%) scale(1.15); }
+  100% { transform: translate(6%, -18%) scale(0.92); }
+}
+
+@keyframes fogWiggle3 {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(-12%, 12%) scale(1.1); }
+  100% { transform: translate(14%, -10%) scale(1.04); }
 }
