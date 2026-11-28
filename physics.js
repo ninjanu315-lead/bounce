@@ -41,7 +41,7 @@ Bounce.SoftBall = class SoftBall {
     return {
       jumpVel: 540 + (u.jumpPower - 1) * 42,
       airJumpVel: 495 + (u.airBoost - 1) * 45,
-      powerSlideDur: 0.48 + (u.powerSlide - 1) * 0.14,
+      powerSlideDur: 0.82 + (u.powerSlide - 1) * 0.14,
       powerSlideBoost: 115 + (u.powerSlide - 1) * 28,
       fastDropVel: 780 + (u.fastDrop - 1) * 95
     };
@@ -75,7 +75,7 @@ Bounce.SoftBall = class SoftBall {
     if (!this.grounded) {
       this.vy = Math.max(this.vy, s.fastDropVel);
       this.slideMode = isDoubleDown ? 2 : 1;
-      this.slideTimer = isDoubleDown ? s.powerSlideDur : 0.42;
+      this.slideTimer = isDoubleDown ? s.powerSlideDur : 0.76;
       return true;
     }
 
@@ -86,7 +86,7 @@ Bounce.SoftBall = class SoftBall {
       return true;
     } else {
       this.slideMode = 1;
-      this.slideTimer = 0.42;
+      this.slideTimer = 0.76;
       return true;
     }
   }
