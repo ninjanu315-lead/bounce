@@ -3,42 +3,147 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Drift HUD</title>
+  <title>bounce — The Bounce Engine</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="device-frame">
-    <canvas id="gameCanvas"></canvas>
+  <!-- Full-Viewport Vector Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
 
-    <!-- Top Navigation HUD -->
-    <div class="hud-top">
-      <div class="hud-meta">
-        <span id="zoneSubtitle">SYSTEM READY</span>
-        <span id="levelBadge">LVL 1</span>
+  <!-- 1. ANIMATED VECTOR STARTUP SPLASH -->
+  <div id="splashScreen" class="overlay-screen">
+    <svg id="splashLogo" class="splash-svg" viewBox="0 0 420 210" aria-label="bounce logo">
+      <!-- Dashed bounce trail revealed dynamically -->
+      <path id="trailPath"
+        d="M 28 74 Q 108 70 132 162 Q 156 64 252 60"
+        fill="none" stroke="#6B8F63" stroke-width="5"
+        stroke-linecap="round" stroke-dasharray="10 12" />
+
+      <!-- Base wordmark: b [gap] unce -->
+      <g fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-weight="900" font-size="74">
+        <text x="56" y="168">b</text>
+        <text x="172" y="168">u</text>
+        <text x="228" y="168">n</text>
+        <text x="284" y="168">c</text>
+        <text x="332" y="168">e</text>
+      </g>
+
+      <!-- Animated bouncing 'o' -->
+      <g id="bouncingO" transform="translate(28, 74)">
+        <circle cx="0" cy="0" r="15" fill="none" stroke="#39FF88" stroke-width="11" />
+      </g>
+    </svg>
+    <div id="splashSub" class="splash-sub">THE BOUNCE ENGINE</div>
+  </div>
+
+  <!-- 2. LANDING PAGE & INFINITE VIRTUALIZED LEVEL MAP -->
+  <div id="mapScreen" class="overlay-screen hidden">
+    <header class="top-bar">
+      <div class="brand-mini">
+        <svg viewBox="0 0 210 72" width="96" height="33">
+          <path d="M 10 24 Q 44 22 54 56 Q 66 20 108 18" fill="none" stroke="#6B8F63" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round"/>
+          <g fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="900" font-size="30">
+            <text x="20" y="60">b</text>
+            <text x="72" y="60">u</text>
+            <text x="95" y="60">n</text>
+            <text x="118" y="60">c</text>
+            <text x="140" y="60">e</text>
+          </g>
+          <circle cx="108" cy="18" r="6" fill="none" stroke="#39FF88" stroke-width="4.5"/>
+        </svg>
       </div>
-      <div id="zoneTitle" class="hud-title">Open Road</div>
-      <div class="progress-row">
-        <div class="progress-track">
-          <div id="speedBar" class="progress-fill"></div>
-        </div>
-        <span id="distanceText">0 m</span>
+
+      <div class="resource-strip">
+        <div class="res-pill"><span class="emerald">★</span> <b id="mapStars">0</b></div>
+        <div class="res-pill"><span class="emerald">◉</span> <b id="mapCoins">0</b></div>
+        <button id="openGarageBtn" class="btn-outline">UPGRADES</button>
+      </div>
+    </header>
+
+    <div id="mapViewport" class="map-viewport">
+      <div id="mapSpacer" class="map-spacer">
+        <svg id="mapPathSvg" class="map-path-svg"></svg>
+        <div id="mapNodesLayer" class="map-nodes-layer"></div>
       </div>
     </div>
 
-    <!-- Bottom-Left Arrow Switcher -->
-    <button id="arrowBtn" class="glass-btn" title="Switch Arrow">
-      <span class="btn-icon">↑</span>
-      <span id="arrowName" class="btn-label">Starter</span>
-    </button>
+    <footer class="bottom-bar">
+      <div class="engine-status" id="engineStatus">ENGINE READY • SCROLL INFINITELY</div>
+      <button id="quickPlayBtn" class="btn-primary">PLAY LEVEL 1</button>
+    </footer>
+  </div>
 
-    <!-- Start / Game Over Overlay -->
-    <div id="overlay" class="overlay">
-      <h1 id="overlayTitle">DRIFT HUD</h1>
-      <p id="overlayDesc">Tilt phone or use ← / → keys.<br>Avoid wall drag. Keep your momentum.</p>
-      <button id="startBtn" class="start-btn">START RUN</button>
+  <!-- 3. SINGLE-BALL UPGRADE GARAGE -->
+  <div id="garageScreen" class="overlay-screen hidden">
+    <header class="top-bar">
+      <button id="closeGarageBtn" class="btn-outline">← MAP</button>
+      <div class="garage-title">BALL UPGRADES</div>
+      <div class="res-pill"><span class="emerald">◉</span> <b id="garageCoins">0</b></div>
+    </header>
+
+    <div class="garage-body">
+      <div class="ball-preview-box">
+        <svg viewBox="0 0 120 120" width="84" height="84">
+          <circle cx="60" cy="60" r="34" fill="#000000" stroke="#39FF88" stroke-width="3" />
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#6B8F63" stroke-width="1" stroke-dasharray="4 6" />
+        </svg>
+        <div class="preview-meta">
+          <div class="preview-name">SOFT-BODY UNIT 01</div>
+          <div class="preview-note">Finite coins. Free refund anytime if you want to rebalance.</div>
+        </div>
+      </div>
+
+      <div id="upgradeList" class="upgrade-list"></div>
+
+      <button id="respecBtn" class="btn-outline respec-btn">REFUND ALL COINS (FREE RESPEC)</button>
     </div>
   </div>
 
-  <script src="game.js"></script>
+  <!-- 4. MINIMAL IN-GAME HUD (ZERO MOVEMENT BUTTONS) -->
+  <div id="gameHud" class="game-hud hidden">
+    <div class="hud-left">
+      <div class="hud-lvl" id="hudLevel">LVL 1</div>
+      <div class="hud-bar-wrap">
+        <div id="hudProgressFill" class="hud-bar-fill"></div>
+      </div>
+      <div class="hud-sub" id="hudDist">340 m</div>
+    </div>
+
+    <div class="hud-center">
+      <div class="hud-timer" id="hudTimer">0.0s</div>
+      <div class="hud-par" id="hudPar">PAR 14.0s</div>
+    </div>
+
+    <div class="hud-right">
+      <div class="hud-coins"><span class="emerald">◉</span> <span id="hudCoins">0/8</span></div>
+      <button id="exitRunBtn" class="hud-exit" aria-label="Exit to map">✕</button>
+    </div>
+  </div>
+
+  <!-- Subtle First-Run Controls Hint (fades out automatically) -->
+  <div id="controlHint" class="control-hint hidden"></div>
+
+  <!-- 5. RESULT / RUPTURE OVERLAY -->
+  <div id="resultOverlay" class="overlay-screen result-backdrop hidden">
+    <div class="result-card">
+      <div id="resultStars" class="result-stars">★★★</div>
+      <h2 id="resultTitle">LEVEL CLEAR</h2>
+      <div id="resultStats" class="result-stats"></div>
+      <div id="resultTip" class="result-tip hidden"></div>
+      <div class="result-actions">
+        <button id="resultPrimaryBtn" class="btn-primary">NEXT LEVEL</button>
+        <div class="result-sub-actions">
+          <button id="resultGarageBtn" class="btn-outline">UPGRADES</button>
+          <button id="resultMapBtn" class="btn-outline">LEVEL MAP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="economy.js"></script>
+  <script src="engine.js"></script>
+  <script src="physics.js"></script>
+  <script src="renderer.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>

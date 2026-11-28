@@ -1,0 +1,435 @@
+(() => {
+  const { Economy, Engine, SoftBall, Renderer, UPGRADE_DEFS } = Bounce;
+  Economy.load();
+
+  // DOM
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const splashScreen = document.getElementById("splashScreen");
+  const splashSub = document.getElementById("splashSub");
+  const mapScreen = document.getElementById("mapScreen");
+  const garageScreen = document.getElementById("garageScreen");
+  const gameHud = document.getElementById("gameHud");
+  const controlHint = document.getElementById("controlHint");
+  const resultOverlay = document.getElementById("resultOverlay");
+
+  const mapViewport = document.getElementById("mapViewport");
+  const mapSpacer = document.getElementById("mapSpacer");
+  const mapPathSvg = document.getElementById("mapPathSvg");
+  const mapNodesLayer = document.getElementById("mapNodesLayer");
+  const engineStatus = document.getElementById("engineStatus");
+
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  // --- 1. ANIMATED STARTUP VECTOR LOGO ('o' bounces from left into final spot) ---
+  function playSplashAnimation() {
+    const trail = document.getElementById("trailPath");
+    const bouncingO = document.getElementById("bouncingO");
+    const totalLen = trail.getTotalLength();
+    trail.style.strokeDasharray = `${totalLen}`;
+    trail.style.strokeDashoffset = `${totalLen}`;
+
+    const duration = 1250;
+    const start = performance.now();
+
+    function step(now) {
+      const t = Math.min(1, (now - start) / duration);
+      // Smooth ease-out along the exact SVG bounce arc
+      const ease = 1 - Math.pow(1 - t, 2.4);
+      const pt = trail.getPointAtLength(ease * totalLen);
+
+      // Subtle squash right at the bottom bounce apex (around t = 0.44)
+      const bounceDist = Math.abs(ease - 0.44);
+      const squash = bounceDist < 0.08 ? (1 - bounceDist / 0.08) * 0.28 : 0;
+      const sx = 1 + squash;
+      const sy = 1 - squash;
+
+      bouncingO.setAttribute("transform", `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) scale(${sx.toFixed(2)}, ${sy.toFixed(2)})`);
+      trail.style.strokeDashoffset = `${(1 - ease) * totalLen}`;
+
+      if (t < 1) {
+        requestAnimationFrame(step);
+      } else {
+        // Restore crisp dashed trail after reveal
+        trail.style.strokeDasharray = "10 12";
+        trail.style.strokeDashoffset = "0";
+        splashSub.style.opacity = "1";
+        setTimeout(() => {
+          splashScreen.style.opacity = "0";
+          setTimeout(() => {
+            splashScreen.classList.add("hidden");
+            openMap();
+          }, 420);
+        }, 700);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  // --- 2. VIRTUALIZED INFINITE LEVEL MAP ---
+  const ROW_H = 112;
+  let maxRenderedLimit = 140; // Dynamically grows forever as user scrolls!
+
+  function nodePos(levelId, width) {
+    const x = width * 0.5 + Math.sin(levelId * 0.78) * Math.min(130, width * 0.28);
+    const y = 70 + (levelId - 1) * ROW_H;
+    return { x, y };
+  }
+
+  function renderVisibleMapNodes() {
+    const scrollTop = mapViewport.scrollTop;
+    const viewH = mapViewport.clientHeight || window.innerHeight;
+    const width = mapSpacer.clientWidth || Math.min(window.innerWidth, 520);
+
+    // Grow scroll space infinitely as the player approaches the bottom
+    const bottomLevelVisible = Math.ceil((scrollTop + viewH) / ROW_H) + 8;
+    if (bottomLevelVisible > maxRenderedLimit - 25) {
+      maxRenderedLimit = bottomLevelVisible + 60;
+    }
+    mapSpacer.style.height = `${maxRenderedLimit * ROW_H + 140}px`;
+
+    const firstLvl = Math.max(1, Math.floor(scrollTop / ROW_H) - 3);
+    const lastLvl = Math.min(maxRenderedLimit, bottomLevelVisible);
+
+    // Update status bar (honors the 1,051+ infinite indicator)
+    if (lastLvl >= 1051) {
+      engineStatus.textContent = `LVL ${firstLvl}–${lastLvl}+ • THE ENGINE CONTINUES INFINITELY`;
+    } else {
+      engineStatus.textContent = `BOUNCE ENGINE • VIEWING LVL ${firstLvl}–${lastLvl}`;
+    }
+
+    // Draw winding moss-green SVG path for visible window only
+    const svgTop = (firstLvl - 1) * ROW_H;
+    const svgH = (lastLvl - firstLvl + 2) * ROW_H;
+    mapPathSvg.style.top = `${svgTop}px`;
+    mapPathSvg.setAttribute("height", svgH);
+    mapPathSvg.setAttribute("viewBox", `0 ${svgTop} ${width} ${svgH}`);
+
+    let d = "";
+    for (let lvl = firstLvl; lvl <= lastLvl; lvl++) {
+      const p = nodePos(lvl, width);
+      d += (lvl === firstLvl ? `M ${p.x} ${p.y}` : ` L ${p.x} ${p.y}`);
+    }
+    mapPathSvg.innerHTML = `<path d="${d}" fill="none" stroke="#6B8F63" stroke-width="2" stroke-dasharray="6 8" opacity="0.55" />`;
+
+    // Render only visible DOM nodes (~15-20 max -> zero lag even at Level 10,000)
+    const frag = document.createDocumentFragment();
+    const nextPlayable = Economy.getNextPlayableLevel();
+    const totalStars = Economy.getTotalStars();
+
+    for (let lvl = firstLvl; lvl <= lastLvl; lvl++) {
+      const p = nodePos(lvl, width);
+
+      // Star Gate banner every 5 levels
+      if (lvl > 1 && (lvl - 1) % 5 === 0) {
+        const req = Economy.getGateRequirement(lvl);
+        const gate = document.createElement("div");
+        const met = totalStars >= req;
+        gate.className = "gate-banner" + (met ? " unlocked" : "");
+        gate.style.top = `${p.y - ROW_H * 0.5}px`;
+        gate.textContent = met
+          ? `SECTOR GATE OPEN • ${req}★ REACHED`
+          : `LOCKED SECTOR • NEED ${req}★ (${totalStars}/${req})`;
+        frag.appendChild(gate);
+      }
+
+      // 1,051 Infinite Milestone Banner
+      if (lvl === 1051) {
+        const ms = document.createElement("div");
+        ms.className = "milestone-banner";
+        ms.style.top = `${p.y - ROW_H * 0.52}px`;
+        ms.textContent = "1,051+ LEVELS • THE BOUNCE ENGINE CONTINUES FOREVER";
+        frag.appendChild(ms);
+      }
+
+      const unlocked = Economy.isLevelUnlocked(lvl);
+      const stars = Economy.data.stars[lvl] || 0;
+      const bestCoins = Economy.data.bestCoins[lvl] || 0;
+      const quota = Engine.getMetrics(lvl).coinQuota;
+
+      const btn = document.createElement("button");
+      btn.className = "level-node" + (lvl === nextPlayable ? " current" : "") + (!unlocked ? " locked" : "");
+      btn.style.left = `${p.x}px`;
+      btn.style.top = `${p.y}px`;
+      btn.innerHTML = `
+        <div class="node-num">${unlocked ? lvl : "×"}</div>
+        <div class="node-stars">${unlocked ? "★".repeat(stars) + "☆".repeat(3 - stars) : "LOCK"}</div>
+        <div class="node-coins">${unlocked ? `${bestCoins}/${quota}◉` : ""}</div>
+      `;
+      if (unlocked) {
+        btn.addEventListener("click", () => startLevel(lvl));
+      }
+      frag.appendChild(btn);
+    }
+
+    mapNodesLayer.innerHTML = "";
+    mapNodesLayer.appendChild(frag);
+  }
+
+  mapViewport.addEventListener("scroll", renderVisibleMapNodes, { passive: true });
+
+  function openMap() {
+    runState = null;
+    gameHud.classList.add("hidden");
+    controlHint.classList.add("hidden");
+    resultOverlay.classList.add("hidden");
+    garageScreen.classList.add("hidden");
+    mapScreen.classList.remove("hidden");
+
+    const nextLvl = Economy.getNextPlayableLevel();
+    document.getElementById("mapStars").textContent = Economy.getTotalStars();
+    document.getElementById("mapCoins").textContent = Economy.getAvailableCoins();
+    document.getElementById("quickPlayBtn").textContent = `PLAY LEVEL ${nextLvl}`;
+    document.getElementById("quickPlayBtn").onclick = () => startLevel(nextLvl);
+
+    renderVisibleMapNodes();
+  }
+
+  // --- 3. UPGRADE GARAGE ---
+  function openGarage() {
+    mapScreen.classList.add("hidden");
+    resultOverlay.classList.add("hidden");
+    garageScreen.classList.remove("hidden");
+    renderGarage();
+  }
+
+  function renderGarage() {
+    const coins = Economy.getAvailableCoins();
+    document.getElementById("garageCoins").textContent = coins;
+    const list = document.getElementById("upgradeList");
+    list.innerHTML = "";
+
+    UPGRADE_DEFS.forEach((u) => {
+      const tier = Economy.data.upgrades[u.id];
+      const maxed = tier >= u.maxTier;
+      const cost = maxed ? 0 : u.costs[tier];
+
+      let pips = "";
+      for (let i = 1; i <= u.maxTier; i++) {
+        pips += `<span class="pip ${i <= tier ? "filled" : ""}"></span>`;
+      }
+
+      const card = document.createElement("div");
+      card.className = "upgrade-card";
+      card.innerHTML = `
+        <div>
+          <div class="upg-name">${u.name} <span class="emerald">T${tier}</span></div>
+          <div class="upg-desc">${u.desc}</div>
+          <div class="upg-pips">${pips}</div>
+        </div>
+        <button class="btn-outline" ${maxed || coins < cost ? "disabled" : ""}>
+          ${maxed ? "MAX" : `${cost} ◉`}
+        </button>
+      `;
+      const btn = card.querySelector("button");
+      if (!maxed) {
+        btn.addEventListener("click", () => {
+          if (Economy.buyUpgrade(u.id)) {
+            if (navigator.vibrate) navigator.vibrate(16);
+            renderGarage();
+          }
+        });
+      }
+      list.appendChild(card);
+    });
+  }
+
+  document.getElementById("openGarageBtn").addEventListener("click", openGarage);
+  document.getElementById("closeGarageBtn").addEventListener("click", openMap);
+  document.getElementById("respecBtn").addEventListener("click", () => {
+    Economy.respecAll();
+    renderGarage();
+  });
+
+  // --- 4. GAMEPLAY LOOP ---
+  let runState = null;
+  let lastFrameTime = 0;
+
+  function startLevel(levelId) {
+    const level = Engine.generateLevel(levelId);
+    const ball = new SoftBall(160, Engine.GROUND_Y, { ...Economy.data.upgrades });
+
+    runState = {
+      levelId,
+      level,
+      ball,
+      elapsed: 0,
+      coinsGrabbed: 0,
+      burstTimer: 0,
+      ended: false
+    };
+
+    mapScreen.classList.add("hidden");
+    garageScreen.classList.add("hidden");
+    resultOverlay.classList.add("hidden");
+    gameHud.classList.remove("hidden");
+
+    document.getElementById("hudLevel").textContent = `LVL ${levelId}`;
+    document.getElementById("hudPar").textContent = `PAR ${level.metrics.parTime}s`;
+
+    // Show brief device-appropriate control hint on Level 1
+    const isTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
+    controlHint.textContent = isTouch
+      ? "SWIPE ↑ JUMP / ↑↑ DOUBLE • SWIPE ↓ SLIDE / ↓↓ POWER SLIDE"
+      : "↑ JUMP / ↑↑ DOUBLE • ↓ SLIDE / ↓↓ POWER SLIDE";
+    controlHint.classList.remove("hidden");
+    setTimeout(() => controlHint.classList.add("hidden"), 3400);
+
+    lastFrameTime = performance.now();
+  }
+
+  function showResult(won) {
+    const { levelId, level, elapsed, coinsGrabbed, ball } = runState;
+    const m = level.metrics;
+    const beatPar = elapsed <= m.parTime;
+    const beatCoins = coinsGrabbed >= Math.ceil(m.coinQuota * 0.7);
+
+    let stars = 0;
+    if (won) {
+      stars = 1 + (beatPar ? 1 : 0) + (beatCoins ? 1 : 0);
+    }
+
+    const newCoins = Economy.recordRun(levelId, won, stars, coinsGrabbed);
+
+    gameHud.classList.add("hidden");
+    resultOverlay.classList.remove("hidden");
+
+    document.getElementById("resultStars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+    document.getElementById("resultTitle").textContent = won ? `LEVEL ${levelId} CLEAR` : "RUPTURED";
+    document.getElementById("resultStats").innerHTML = `
+      TIME: <b>${elapsed.toFixed(1)}s</b> (PAR ${m.parTime}s)<br>
+      COINS: <b>${coinsGrabbed}/${m.coinQuota}</b> ${newCoins > 0 ? `<span class="emerald">(+${newCoins} NEW)</span>` : "(QUOTA BANKED)"}
+    `;
+
+    const tipEl = document.getElementById("resultTip");
+    if (!won && ball.hitHint) {
+      tipEl.textContent = `Physics Hint: Try upgrading ${ball.hitHint} or timing your double-action.`;
+      tipEl.classList.remove("hidden");
+    } else if (won && !Economy.isLevelUnlocked(levelId + 1)) {
+      const req = Economy.getGateRequirement(levelId + 1);
+      tipEl.textContent = `Sector Gate ahead! Earn ${req}★ total from earlier levels to unlock Level ${levelId + 1}.`;
+      tipEl.classList.remove("hidden");
+    } else {
+      tipEl.classList.add("hidden");
+    }
+
+    const primaryBtn = document.getElementById("resultPrimaryBtn");
+    if (won && Economy.isLevelUnlocked(levelId + 1)) {
+      primaryBtn.textContent = `NEXT: LEVEL ${levelId + 1}`;
+      primaryBtn.onclick = () => startLevel(levelId + 1);
+    } else {
+      primaryBtn.textContent = "RETRY LEVEL";
+      primaryBtn.onclick = () => startLevel(levelId);
+    }
+  }
+
+  document.getElementById("exitRunBtn").addEventListener("click", openMap);
+  document.getElementById("resultGarageBtn").addEventListener("click", openGarage);
+  document.getElementById("resultMapBtn").addEventListener("click", openMap);
+
+  // --- 5. CONTROLS (Keyboard + Pure Mobile Swipes, Zero Buttons) ---
+  let lastDownTime = 0;
+
+  function triggerJump() {
+    if (!runState || runState.ended) return;
+    runState.ball.jump();
+  }
+
+  function triggerDown() {
+    if (!runState || runState.ended) return;
+    const now = performance.now();
+    const isDoubleDown = now - lastDownTime < 280;
+    lastDownTime = now;
+    runState.ball.slide(isDoubleDown);
+  }
+
+  // Laptop Keyboard
+  window.addEventListener("keydown", (e) => {
+    if (!runState || runState.ended) return;
+    if (e.repeat) return;
+    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") {
+      e.preventDefault();
+      triggerJump();
+    } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+      e.preventDefault();
+      triggerDown();
+    }
+  });
+
+  // Mobile Pure Swipe Engine (Triggers instantly on 24px motion — no wait for lift!)
+  let touchStartY = 0;
+  let swipeConsumed = false;
+
+  canvas.addEventListener("touchstart", (e) => {
+    if (!runState || runState.ended) return;
+    touchStartY = e.touches[0].clientY;
+    swipeConsumed = false;
+  }, { passive: true });
+
+  canvas.addEventListener("touchmove", (e) => {
+    if (!runState || runState.ended || swipeConsumed) return;
+    const dy = e.touches[0].clientY - touchStartY;
+    if (dy < -24) {
+      swipeConsumed = true;
+      triggerJump();
+    } else if (dy > 24) {
+      swipeConsumed = true;
+      triggerDown();
+    }
+  }, { passive: true });
+
+  // --- MAIN RENDER & PHYSICS LOOP ---
+  function tick(now) {
+    const dt = Math.min(0.033, (now - lastFrameTime) / 1000 || 0.016);
+    lastFrameTime = now;
+
+    if (runState) {
+      const { level, ball } = runState;
+      const res = ball.update(dt, level.metrics.baseSpeed, level.obstacles, level.coins);
+
+      if (res.collectedCoin) runState.coinsGrabbed++;
+
+      if (!ball.burst && !runState.ended) {
+        runState.elapsed += dt;
+
+        // HUD Update
+        const pct = Math.min(100, Math.max(0, ((ball.cx - 160) / (level.finishX - 160)) * 100));
+        const remM = Math.max(0, Math.ceil((level.finishX - ball.cx) / Engine.PX_PER_M));
+        document.getElementById("hudProgressFill").style.width = `${pct}%`;
+        document.getElementById("hudDist").textContent = `${remM} m`;
+        document.getElementById("hudTimer").textContent = `${runState.elapsed.toFixed(1)}s`;
+        document.getElementById("hudCoins").textContent = `${runState.coinsGrabbed}/${level.metrics.coinQuota}`;
+
+        if (ball.cx >= level.finishX) {
+          runState.ended = true;
+          if (navigator.vibrate) navigator.vibrate([25, 35, 65]);
+          showResult(true);
+        }
+      } else if (ball.burst && !runState.ended) {
+        // Let the directional balloon rupture play out before showing the overlay
+        runState.burstTimer += dt;
+        if (runState.burstTimer > 0.85) {
+          runState.ended = true;
+          showResult(false);
+        }
+      }
+
+      Renderer.render(ctx, W, H, runState, now / 1000);
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+  playSplashAnimation();
+})();
