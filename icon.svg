@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#000000" />
+  <path d="M 76 196 Q 160 192 184 286 Q 210 184 312 180" fill="none" stroke="#6B8F63" stroke-width="10" stroke-linecap="round" stroke-dasharray="16 18" />
+  <g fill="#FFFFFF" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, sans-serif" font-weight="900" font-size="88">
+    <text x="84" y="316">b</text>
+    <text x="218" y="316">u</text>
+    <text x="278" y="316">n</text>
+    <text x="336" y="316">c</text>
+    <text x="388" y="316">e</text>
+  </g>
+  <circle cx="312" cy="180" r="22" fill="none" stroke="#39FF88" stroke-width="15" />
+</svg>
