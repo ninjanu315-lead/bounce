@@ -11,6 +11,7 @@
   const garageScreen = document.getElementById("garageScreen");
   const gameHud = document.getElementById("gameHud");
   const controlHint = document.getElementById("controlHint");
+  const tutorialBanner = document.getElementById("tutorialBanner");
   const resultOverlay = document.getElementById("resultOverlay");
 
   const mapViewport = document.getElementById("mapViewport");
@@ -44,11 +45,9 @@
 
     function step(now) {
       const t = Math.min(1, (now - start) / duration);
-      // Smooth ease-out along the exact SVG bounce arc
       const ease = 1 - Math.pow(1 - t, 2.4);
       const pt = trail.getPointAtLength(ease * totalLen);
 
-      // Subtle squash right at the bottom bounce apex (around t = 0.44)
       const bounceDist = Math.abs(ease - 0.44);
       const squash = bounceDist < 0.08 ? (1 - bounceDist / 0.08) * 0.28 : 0;
       const sx = 1 + squash;
@@ -60,7 +59,6 @@
       if (t < 1) {
         requestAnimationFrame(step);
       } else {
-        // Restore crisp dashed trail after reveal
         trail.style.strokeDasharray = "10 12";
         trail.style.strokeDashoffset = "0";
         splashSub.style.opacity = "1";
@@ -68,7 +66,11 @@
           splashScreen.style.opacity = "0";
           setTimeout(() => {
             splashScreen.classList.add("hidden");
-            openMap();
+            if (!Economy.data.tutorialDone) {
+              startTutorial();
+            } else {
+              openMap();
+            }
           }, 420);
         }, 700);
       }
@@ -78,7 +80,7 @@
 
   // --- 2. VIRTUALIZED INFINITE LEVEL MAP ---
   const ROW_H = 112;
-  let maxRenderedLimit = 140; // Dynamically grows forever as user scrolls!
+  let maxRenderedLimit = 140;
 
   function nodePos(levelId, width) {
     const x = width * 0.5 + Math.sin(levelId * 0.78) * Math.min(130, width * 0.28);
@@ -88,6 +90,7 @@
 
   function renderVisibleMapNodes() {
     const scrollTop = mapViewport.scrollTop;
+
     // Parallax wave for the living background fog as you scroll
     const orbs = document.querySelectorAll("#mapAmbient .ambient-orb");
     if (orbs.length === 3) {
@@ -95,10 +98,10 @@
       orbs[1].style.translate = `${Math.cos(scrollTop * 0.0022) * -50}px ${Math.sin(scrollTop * 0.002) * 40}px`;
       orbs[2].style.translate = `${Math.sin(scrollTop * 0.003) * 35}px ${Math.cos(scrollTop * 0.0025) * -30}px`;
     }
+
     const viewH = mapViewport.clientHeight || window.innerHeight;
     const width = mapSpacer.clientWidth || Math.min(window.innerWidth, 520);
 
-    // Grow scroll space infinitely as the player approaches the bottom
     const bottomLevelVisible = Math.ceil((scrollTop + viewH) / ROW_H) + 8;
     if (bottomLevelVisible > maxRenderedLimit - 25) {
       maxRenderedLimit = bottomLevelVisible + 60;
@@ -108,14 +111,12 @@
     const firstLvl = Math.max(1, Math.floor(scrollTop / ROW_H) - 3);
     const lastLvl = Math.min(maxRenderedLimit, bottomLevelVisible);
 
-    // Update status bar (honors the 1,051+ infinite indicator)
     if (lastLvl >= 1051) {
       engineStatus.textContent = `LVL ${firstLvl}–${lastLvl}+ • THE ENGINE CONTINUES INFINITELY`;
     } else {
       engineStatus.textContent = `BOUNCE ENGINE • VIEWING LVL ${firstLvl}–${lastLvl}`;
     }
 
-    // Draw winding moss-green SVG path for visible window only
     const svgTop = (firstLvl - 1) * ROW_H;
     const svgH = (lastLvl - firstLvl + 2) * ROW_H;
     mapPathSvg.style.top = `${svgTop}px`;
@@ -129,7 +130,6 @@
     }
     mapPathSvg.innerHTML = `<path d="${d}" fill="none" stroke="#6B8F63" stroke-width="2" stroke-dasharray="6 8" opacity="0.55" />`;
 
-    // Render only visible DOM nodes (~15-20 max -> zero lag even at Level 10,000)
     const frag = document.createDocumentFragment();
     const nextPlayable = Economy.getNextPlayableLevel();
     const totalStars = Economy.getTotalStars();
@@ -137,7 +137,6 @@
     for (let lvl = firstLvl; lvl <= lastLvl; lvl++) {
       const p = nodePos(lvl, width);
 
-      // Star Gate banner every 5 levels
       if (lvl > 1 && (lvl - 1) % 5 === 0) {
         const req = Economy.getGateRequirement(lvl);
         const gate = document.createElement("div");
@@ -150,7 +149,6 @@
         frag.appendChild(gate);
       }
 
-      // 1,051 Infinite Milestone Banner
       if (lvl === 1051) {
         const ms = document.createElement("div");
         ms.className = "milestone-banner";
@@ -189,6 +187,7 @@
     runState = null;
     gameHud.classList.add("hidden");
     controlHint.classList.add("hidden");
+    tutorialBanner.classList.add("hidden");
     resultOverlay.classList.add("hidden");
     garageScreen.classList.add("hidden");
     mapScreen.classList.remove("hidden");
@@ -268,6 +267,7 @@
 
     runState = {
       levelId,
+      isTutorial: false,
       level,
       ball,
       elapsed: 0,
@@ -279,12 +279,12 @@
     mapScreen.classList.add("hidden");
     garageScreen.classList.add("hidden");
     resultOverlay.classList.add("hidden");
+    tutorialBanner.classList.add("hidden");
     gameHud.classList.remove("hidden");
 
     document.getElementById("hudLevel").textContent = `LVL ${levelId}`;
     document.getElementById("hudPar").textContent = `PAR ${level.metrics.parTime}s`;
 
-    // Show brief device-appropriate control hint on Level 1
     const isTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
     controlHint.textContent = isTouch
       ? "SWIPE ↑ JUMP / ↑↑ DOUBLE • SWIPE ↓ SLIDE / ↓↓ POWER SLIDE"
@@ -295,7 +295,59 @@
     lastFrameTime = performance.now();
   }
 
+  function startTutorial() {
+    const level = Engine.generateTutorial();
+    const ball = new SoftBall(160, Engine.GROUND_Y, { jumpPower: 1, airBoost: 1, powerSlide: 1, fastDrop: 1 });
+
+    runState = {
+      levelId: 0,
+      isTutorial: true,
+      level,
+      ball,
+      elapsed: 0,
+      coinsGrabbed: 0,
+      burstTimer: 0,
+      ended: false
+    };
+
+    mapScreen.classList.add("hidden");
+    garageScreen.classList.add("hidden");
+    resultOverlay.classList.add("hidden");
+    controlHint.classList.add("hidden");
+    gameHud.classList.remove("hidden");
+
+    document.getElementById("hudLevel").textContent = "TUTORIAL";
+    document.getElementById("hudPar").textContent = "TRAINING";
+    lastFrameTime = performance.now();
+  }
+
+  document.getElementById("openTutorialBtn").addEventListener("click", startTutorial);
+
   function showResult(won) {
+    tutorialBanner.classList.add("hidden");
+
+    if (runState.isTutorial) {
+      Economy.markTutorialDone();
+      gameHud.classList.add("hidden");
+      resultOverlay.classList.remove("hidden");
+      document.getElementById("resultStars").textContent = won ? "★★★" : "☆☆☆";
+      document.getElementById("resultTitle").textContent = won ? "TRAINING COMPLETE" : "TRY AGAIN";
+      document.getElementById("resultStats").innerHTML = won
+        ? "You're ready for <b>The Bounce Engine</b>.<br>Replay the tutorial anytime from the map."
+        : `Missed the <b>${runState.ball.hitHint}</b>.<br>Give it another quick run.`;
+      document.getElementById("resultTip").classList.add("hidden");
+
+      const primaryBtn = document.getElementById("resultPrimaryBtn");
+      if (won) {
+        primaryBtn.textContent = "PLAY LEVEL 1";
+        primaryBtn.onclick = () => startLevel(1);
+      } else {
+        primaryBtn.textContent = "RETRY TUTORIAL";
+        primaryBtn.onclick = startTutorial;
+      }
+      return;
+    }
+
     const { levelId, level, elapsed, coinsGrabbed, ball } = runState;
     const m = level.metrics;
     const beatPar = elapsed <= m.parTime;
@@ -340,7 +392,10 @@
     }
   }
 
-  document.getElementById("exitRunBtn").addEventListener("click", openMap);
+  document.getElementById("exitRunBtn").addEventListener("click", () => {
+    if (runState && runState.isTutorial) Economy.markTutorialDone();
+    openMap();
+  });
   document.getElementById("resultGarageBtn").addEventListener("click", openGarage);
   document.getElementById("resultMapBtn").addEventListener("click", openMap);
 
@@ -417,13 +472,24 @@
         document.getElementById("hudTimer").textContent = `${runState.elapsed.toFixed(1)}s`;
         document.getElementById("hudCoins").textContent = `${runState.coinsGrabbed}/${level.metrics.coinQuota}`;
 
+        // Live Tutorial Prompts
+        if (runState.isTutorial) {
+          const isTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
+          const active = level.prompts.find((p) => ball.cx >= p.xStart && ball.cx <= p.xEnd);
+          if (active) {
+            tutorialBanner.textContent = isTouch ? active.touch : active.key;
+            tutorialBanner.classList.remove("hidden");
+          } else {
+            tutorialBanner.classList.add("hidden");
+          }
+        }
+
         if (ball.cx >= level.finishX) {
           runState.ended = true;
           if (navigator.vibrate) navigator.vibrate([25, 35, 65]);
           showResult(true);
         }
       } else if (ball.burst && !runState.ended) {
-        // Let the directional balloon rupture play out before showing the overlay
         runState.burstTimer += dt;
         if (runState.burstTimer > 0.85) {
           runState.ended = true;

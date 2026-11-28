@@ -105,5 +105,50 @@ Bounce.Engine = {
     }
 
     return { metrics: m, obstacles, coins, finishX };
+  },
+
+  // Hand-crafted training track teaching all 4 moves at a comfortable pace
+  generateTutorial() {
+    const G = this.GROUND_Y;
+    const baseSpeed = 285;
+    const finishX = 3250;
+
+    const obstacles = [
+      { type: "ac_unit",       x: 780,  y: G - 44,      w: 54,  h: 44,  hint: "Single Jump" },
+      { type: "street_lamp",   x: 1380, y: G - 96,      w: 28,  h: 96,  hint: "Double Jump" },
+      { type: "overhead_beam", x: 2020, y: G - 33 - 90, w: 110, h: 90,  hint: "Single Slide" },
+      { type: "low_vent",      x: 2660, y: G - 22 - 110, w: 125, h: 110, hint: "Double-Down Power Slide" }
+    ];
+
+    const coins = [
+      { x: 807,  y: G - 82,  r: 9, collected: false },
+      { x: 1394, y: G - 134, r: 9, collected: false },
+      { x: 2075, y: G - 15,  r: 9, collected: false },
+      { x: 2722, y: G - 14,  r: 9, collected: false }
+    ];
+
+    const prompts = [
+      { xStart: 200,  xEnd: 880,  touch: "1/4 • SWIPE ↑ TO JUMP OVER THE AC UNIT",        key: "1/4 • PRESS ↑ OR SPACE TO JUMP" },
+      { xStart: 940,  xEnd: 1480, touch: "2/4 • SWIPE ↑ TWICE FOR A HIGH DOUBLE JUMP",    key: "2/4 • PRESS ↑ TWICE FOR A DOUBLE JUMP" },
+      { xStart: 1540, xEnd: 2180, touch: "3/4 • SWIPE ↓ TO CROUCH-SLIDE UNDER THE BEAM",  key: "3/4 • PRESS ↓ TO CROUCH-SLIDE" },
+      { xStart: 2240, xEnd: 2860, touch: "4/4 • SWIPE ↓ TWICE FAST FOR A POWER SLIDE",    key: "4/4 • PRESS ↓ TWICE FAST FOR A POWER SLIDE" },
+      { xStart: 2900, xEnd: 3300, touch: "NICE! CROSS THE EMERALD FINISH LINE",           key: "NICE! CROSS THE EMERALD FINISH LINE" }
+    ];
+
+    return {
+      isTutorial: true,
+      metrics: {
+        N: 0,
+        baseSpeed,
+        lengthM: Math.round(finishX / this.PX_PER_M),
+        lengthPx: finishX,
+        parTime: 12.0,
+        coinQuota: coins.length
+      },
+      obstacles,
+      coins,
+      prompts,
+      finishX
+    };
   }
 };

@@ -47,14 +47,23 @@ Bounce.Economy = {
         stars: {},       // levelId -> 1..3
         bestCoins: {},   // levelId -> finite collected quota
         spentCoins: 0,
-        upgrades: { jumpPower: 1, airBoost: 1, powerSlide: 1, fastDrop: 1 }
+        upgrades: { jumpPower: 1, airBoost: 1, powerSlide: 1, fastDrop: 1 },
+        tutorialDone: false
       };
+      this.save();
+    } else if (this.data.tutorialDone === undefined) {
+      this.data.tutorialDone = true;
       this.save();
     }
   },
 
   save() {
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data));
+  },
+
+  markTutorialDone() {
+    this.data.tutorialDone = true;
+    this.save();
   },
 
   getTotalStars() {
