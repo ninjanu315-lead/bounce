@@ -516,11 +516,12 @@ function startLevel(levelId) {
   // --- 5. CONTROLS (Keyboard + Swipe Mode + On-Screen Button Mode) ---
   let lastDownTime = 0;
 
-  function triggerJump() {
+function triggerJump() {
     if (!runState || runState.ended || runState.paused) return;
     const wasInAir = !runState.ball.grounded;
-    runState.ball.jump();
-    Audio.jump(wasInAir);
+    const res = runState.ball.jump();
+    if (res === "kinetic") Audio.jump(true);
+    else if (res) Audio.jump(wasInAir);
   }
 
   function triggerDown() {

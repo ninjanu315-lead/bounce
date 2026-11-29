@@ -156,9 +156,10 @@ Bounce.Renderer = {
       ctx.fillStyle = "#000000";
       ctx.fill();
 
-      // Subtle rim outline so the ball always separates cleanly from obstacles/sky
-      ctx.strokeStyle = ball.slideMode === 2 ? "#39FF88" : "rgba(255, 255, 255, 0.55)";
-      ctx.lineWidth = ball.slideMode === 2 ? 2.6 : 1.8;
+      // Rim outline glows emerald on Power Slide or Kinetic Charge
+      const isCharged = ball.storedEnergy > 0.05 || ball.superBounceTimer > 0;
+      ctx.strokeStyle = (ball.slideMode === 2 || isCharged) ? "#39FF88" : "rgba(255, 255, 255, 0.55)";
+      ctx.lineWidth = (ball.slideMode === 2 || isCharged) ? 2.8 : 1.8;
       ctx.stroke();
     } else {
       ctx.beginPath();
@@ -180,6 +181,86 @@ Bounce.Renderer = {
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+
+    ctx.restore();
+  },
+
+  drawKineticFX(ctx, ball, t) {
+    if (ball.burst) return;
+
+    ctx.save();
+
+    // 1. Mid-air Slam Streaks (Fast-Drop indicator)
+    if (ball.isSlamming && !ball.grounded) {
+      ctx.strokeStyle = "rgba(57, 255, 136, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      for (let i = -1; i <= 1; i++) {
+        const ox = ball.cx + i * 11;
+        const oy = ball.cy - ball.R - 6 - Math.abs(i) * 5;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ox, oy - 24);
+        ctx.stroke();
+      }
+    }
+
+    // 2. Primed Kinetic Charge (Coiled Glow + Shrinking Countdown Arc)
+    if (ball.storedEnergy > 0.05 && ball.chargeTimer > 0) {
+      const pct = Math.max(0, Math.min(1, ball.chargeTimer / 0.65));
+      const pulse = 1 + Math.sin(t * 28) * 0.08;
+
+      // Soft emerald radial aura
+      const grad = ctx.createRadialGradient(
+        ball.cx, ball.cy, ball.R * 0.4,
+        ball.cx, ball.cy, ball.R * 2.1 * pulse
+      );
+      grad.addColorStop(0, `rgba(57, 255, 136, ${0.42 * ball.storedEnergy})`);
+      grad.addColorStop(1, "rgba(57, 255, 136, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(ball.cx, ball.cy, ball.R * 2.1 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shrinking countdown ring (shows exact window left to jump)
+      ctx.strokeStyle = "#39FF88";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(
+        ball.cx,
+        ball.cy,
+        ball.R + 10,
+        -Math.PI / 2,
+        -Math.PI / 2 + Math.PI * 2 * pct
+      );
+      ctx.stroke();
+
+      // Ground impact ripple
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.55 * pct})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(ball.cx, ball.groundY, ball.R * (1.4 + (1 - pct) * 0.9), 4, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Combo badge (2x / 3x)
+      if (ball.slamCombo >= 2) {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "800 13px -apple-system, Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`${ball.slamCombo}x CHARGE`, ball.cx, ball.cy - ball.R - 18);
+      }
+    }
+
+    // 3. Super-Bounce Launch Burst (Expanding Shockwave Ring)
+    if (ball.superBounceTimer > 0) {
+      const p = 1 - ball.superBounceTimer / 0.42; // 0 -> 1
+      ctx.strokeStyle = `rgba(57, 255, 136, ${(1 - p) * 0.9})`;
+      ctx.lineWidth = 3.5 * (1 - p);
+      ctx.beginPath();
+      ctx.arc(ball.cx, ball.cy, ball.R + p * 36, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     ctx.restore();
@@ -251,6 +332,9 @@ Bounce.Renderer = {
       ctx.strokeStyle = "#39FF88";
       ctx.stroke();
     }
+
+    // v2.0: Kinetic Spring-Slam FX (drawn behind the ball)
+    this.drawKineticFX(ctx, state.ball, time);
 
     // Soft-body ball
     this.drawSoftBall(ctx, state.ball);

@@ -20,6 +20,13 @@ Bounce.SoftBall = class SoftBall {
     this.slideMode = 0;
     this.slideTimer = 0;
 
+    // v2.0: Spring-Slam (Stored Kinetic Energy) state
+    this.isSlamming = false;
+    this.storedEnergy = 0;     // 0.0 to 1.0
+    this.chargeTimer = 0;      // Window on ground to release stored energy
+    this.slamCombo = 0;        // Chains up to 3
+    this.superBounceTimer = 0; // Active visual window after kinetic launch
+
     // Rupture state
     this.burst = false;
     this.ruptureIdx = -1;
@@ -50,16 +57,36 @@ Bounce.SoftBall = class SoftBall {
   jump() {
     if (this.burst) return false;
     const s = this.getStats();
+
     if (this.grounded) {
       this.slideMode = 0;
       this.slideTimer = 0;
       this.grounded = false;
       this.jumpsUsed = 1;
+      this.isSlamming = false;
+
+      // Release Stored Kinetic Energy if primed!
+      if (this.storedEnergy > 0.05) {
+        const energy = this.storedEnergy;
+        const boostMult = 1 + 0.35 * energy;
+        this.vy = -s.jumpVel * boostMult;
+        this.vx += 85 + 75 * energy;
+        this.superBounceTimer = 0.42;
+
+        // Strong vertical stretch impulse on the Verlet ring
+        this.applyImpulseToRing(0, -s.jumpVel * boostMult * 0.02);
+
+        this.storedEnergy = 0;
+        this.chargeTimer = 0;
+        return "kinetic";
+      }
+
       this.vy = -s.jumpVel;
       this.applyImpulseToRing(0, -s.jumpVel * 0.015);
       return true;
     } else if (this.jumpsUsed < 2) {
       this.jumpsUsed = 2;
+      this.isSlamming = false;
       this.vy = -s.airJumpVel;
       this.applyImpulseToRing(0, -s.airJumpVel * 0.014);
       return true;
@@ -71,8 +98,9 @@ Bounce.SoftBall = class SoftBall {
     if (this.burst) return false;
     const s = this.getStats();
 
-    // Mid-air down = Fast-Drop straight into slide
+    // Mid-air down = Fast-Drop Spring-Slam!
     if (!this.grounded) {
+      this.isSlamming = true;
       this.vy = Math.max(this.vy, s.fastDropVel);
       this.slideMode = isDoubleDown ? 2 : 1;
       this.slideTimer = isDoubleDown ? s.powerSlideDur : 0.76;
@@ -103,6 +131,8 @@ Bounce.SoftBall = class SoftBall {
     this.burst = true;
     this.ruptureIdx = contactNodeIdx;
     this.hitHint = hint || "";
+    this.storedEnergy = 0;
+    this.slamCombo = 0;
 
     const dx = this.cx - hitX;
     const dy = this.cy - hitY;
@@ -156,15 +186,14 @@ Bounce.SoftBall = class SoftBall {
           n.ox = n.x - vx * 0.55;
         }
       }
-      // Keep non-ruptured segments loosely tethered so skin curls back like a popped balloon
       for (let iter = 0; iter < 3; iter++) {
         for (let i = 0; i < this.N; i++) {
-          if (i === this.ruptureIdx) continue; // Open tear!
+          if (i === this.ruptureIdx) continue;
           const a = this.nodes[i];
           const b = this.nodes[(i + 1) % this.N];
           const dx = b.x - a.x, dy = b.y - a.y;
           const d = Math.hypot(dx, dy) || 1;
-          const rest = (2 * Math.PI * this.R) / this.N * 0.72; // Rubber contracts when popped
+          const rest = (2 * Math.PI * this.R) / this.N * 0.72;
           const diff = (d - rest) / d * 0.35;
           a.x += dx * diff; a.y += dy * diff;
           b.x -= dx * diff; b.y -= dy * diff;
@@ -182,14 +211,24 @@ Bounce.SoftBall = class SoftBall {
           if (Math.abs(p.vy) < 35) p.stuck = true;
         }
       }
-      return { hit: true, collectedCoin: false };
+      return { hit: true, collectedCoin: false, slammed: false };
     }
 
-    // Slide timer decay
+    // Slide & kinetic timers decay
     if (this.slideTimer > 0) {
       this.slideTimer -= dt;
       if (this.slideTimer <= 0) {
         this.slideMode = 0;
+      }
+    }
+    if (this.superBounceTimer > 0) {
+      this.superBounceTimer = Math.max(0, this.superBounceTimer - dt);
+    }
+    if (this.chargeTimer > 0) {
+      this.chargeTimer -= dt;
+      if (this.chargeTimer <= 0) {
+        this.storedEnergy = 0;
+        this.slamCombo = 0;
       }
     }
 
@@ -198,10 +237,14 @@ Bounce.SoftBall = class SoftBall {
     let targetRy = this.R;
     if (this.slideMode === 1) {
       targetRx = this.R * 1.32;
-      targetRy = this.R * 0.60; // ~26px tall -> clears 33px beam
+      targetRy = this.R * 0.60;
     } else if (this.slideMode === 2) {
       targetRx = this.R * 1.62;
-      targetRy = this.R * 0.38; // ~17px tall -> clears 22px low vent
+      targetRy = this.R * 0.38;
+    } else if (this.storedEnergy > 0.05 && this.grounded) {
+      // Coiled-spring compression while kinetic energy is primed
+      targetRx = this.R * (1 + 0.22 * this.storedEnergy);
+      targetRy = this.R * (1 - 0.18 * this.storedEnergy);
     }
 
     // Core center motion
@@ -211,21 +254,33 @@ Bounce.SoftBall = class SoftBall {
     this.cy += this.vy * dt;
     this.angle += (this.vx * dt) / this.R;
 
-    // Ground collision with realistic squash impact
+    // Ground collision with realistic squash impact & Spring-Slam charging
+    let slammed = false;
     if (this.cy + targetRy >= this.groundY) {
       if (!this.grounded && this.vy > 220) {
-        // Real landing compression impulse on top nodes
-        const impact = Math.min(14, this.vy * 0.018);
+        const impact = Math.min(18, this.vy * 0.02);
         for (const n of this.nodes) {
           if (n.y < this.cy) n.y += impact;
-          else n.x += (n.x - this.cx) * 0.08;
+          else n.x += (n.x - this.cx) * 0.1;
         }
-        if (navigator.vibrate) navigator.vibrate(10);
+
+        // Convert Fast-Drop Slam into Stored Kinetic Energy
+        if (this.isSlamming || this.vy > 680) {
+          this.slamCombo = Math.min(3, this.slamCombo + 1);
+          const baseCharge = Math.min(1, (this.vy - 450) / 550);
+          this.storedEnergy = Math.min(1, Math.max(0.55, baseCharge) + (this.slamCombo - 1) * 0.15);
+          this.chargeTimer = 0.65; // 0.65s window to jump and unleash
+          slammed = true;
+          if (navigator.vibrate) navigator.vibrate(24);
+        } else {
+          if (navigator.vibrate) navigator.vibrate(10);
+        }
       }
       this.cy = this.groundY - targetRy;
       this.vy = 0;
       this.grounded = true;
       this.jumpsUsed = 0;
+      this.isSlamming = false;
     } else {
       this.grounded = false;
     }
@@ -247,7 +302,6 @@ Bounce.SoftBall = class SoftBall {
       n.x += (tx - n.x) * stiffness;
       n.y += (ty - n.y) * stiffness;
 
-      // Clamp bottom points cleanly to rooftop
       if (n.y > this.groundY) n.y = this.groundY;
     }
 
@@ -280,21 +334,19 @@ Bounce.SoftBall = class SoftBall {
     // Precise node-vs-obstacle collision for directional rupture
     for (const o of obstacles) {
       if (o.x > this.cx + 80 || o.x + o.w < this.cx - 80) continue;
-      // Slightly forgiving inner margin (3px) so grazing feels fair
       const ox1 = o.x + 3, oy1 = o.y + 3, ox2 = o.x + o.w - 3, oy2 = o.y + o.h - 3;
 
       for (let i = 0; i < this.N; i++) {
         const n = this.nodes[i];
         if (n.x >= ox1 && n.x <= ox2 && n.y >= oy1 && n.y <= oy2) {
-          // Find exact edge/corner contact point
           const hitX = Math.max(o.x, Math.min(n.x, o.x + o.w));
           const hitY = Math.max(o.y, Math.min(n.y, o.y + o.h));
           this.triggerRupture(i, hitX, hitY, o.hint);
-          return { hit: true, collectedCoin };
+          return { hit: true, collectedCoin, slammed };
         }
       }
     }
 
-    return { hit: false, collectedCoin };
+    return { hit: false, collectedCoin, slammed };
   }
 };
