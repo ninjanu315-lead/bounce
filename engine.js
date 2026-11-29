@@ -17,8 +17,8 @@ Bounce.Engine = {
     const minSafeGap = Math.max(baseSpeed * 0.52, baseSpeed * (0.76 - Math.min(0.22, N * 0.008)));
 
     // 4. Obstacle Pool unlocked by level
-    const pool = ["ac_unit", "iron_fence", "overhead_beam"];
-    if (N >= 2) pool.push("street_lamp");
+    const pool = ["ac_unit", "iron_fence", "overhead_beam", "saw_gear"];
+    if (N >= 2) pool.push("street_lamp", "pendulum_bar");
     if (N >= 3) pool.push("low_vent");
 
     // 5. Combo Frequency (back-to-back move chains)
@@ -76,6 +76,37 @@ Bounce.Engine = {
         const w = m.ventLength;
         const clearance = 22;
         obs = { type, x: cursorX, y: G - clearance - 110, w, h: 110, hint: "Power Slide" };
+      } else if (type === "saw_gear") {
+        // Badland-style spinning industrial gear (ground or hovering mid-air)
+        const r = 26 + Math.min(10, N * 0.8);
+        const elevated = Math.random() < 0.5;
+        const cx = cursorX + r + 10;
+        const cy = elevated ? G - 70 : G - r + 4;
+        const rotSpeed = (2.8 + Math.min(2.2, N * 0.12)) * (Math.random() < 0.5 ? 1 : -1);
+        obs = {
+          type,
+          cx, cy, r,
+          angle: Math.random() * Math.PI * 2,
+          rotSpeed,
+          x: cx - r, y: cy - r, w: r * 2, h: r * 2,
+          hint: elevated ? "Slide Under or Spring-Slam Over" : "Jump Over the Saw"
+        };
+      } else if (type === "pendulum_bar") {
+        // Swinging overhead pendulum mace
+        const pivotX = cursorX + 70;
+        const pivotY = G - 235;
+        const length = 172;
+        const bobR = 20;
+        obs = {
+          type,
+          pivotX, pivotY, length, bobR,
+          maxAngle: 0.72,
+          swingSpeed: 2.0 + Math.min(1.1, N * 0.08),
+          phase: Math.random() * Math.PI * 2,
+          angle: 0,
+          x: pivotX - 120, y: pivotY, w: 240, h: 235,
+          hint: "Time the Swing or Slide Under"
+        };
       }
 
       obstacles.push(obs);

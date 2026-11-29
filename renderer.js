@@ -124,17 +124,84 @@ Bounce.Renderer = {
       ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
       for (let x = o.x + 36; x < o.x + o.w - 10; x += 36) {
         ctx.beginPath();
-        ctx.moveTo(x, o.y);
-        ctx.lineTo(x, o.y + o.h);
-        ctx.stroke();
-      }
-      // Crisp emerald-tinted bottom edge to signal Power Slide clearance
-      ctx.strokeStyle = "rgba(57, 255, 136, 0.55)";
-      ctx.lineWidth = 2;
+        } else if (o.type === "saw_gear") {
+      ctx.save();
+      ctx.translate(o.cx, o.cy);
+      ctx.rotate(o.angle);
+
+      const teeth = 10;
+      const outerR = o.r + 4;
+      const innerR = o.r - 5;
+
       ctx.beginPath();
-      ctx.moveTo(o.x, o.y + o.h);
-      ctx.lineTo(o.x + o.w, o.y + o.h);
+      for (let i = 0; i < teeth * 2; i++) {
+        const rad = i % 2 === 0 ? outerR : innerR;
+        const a = (i / (teeth * 2)) * Math.PI * 2;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "#000000";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.lineWidth = 1.6;
       ctx.stroke();
+
+      // Center mechanical hub
+      ctx.beginPath();
+      ctx.arc(0, 0, o.r * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = "#39FF88";
+      ctx.fill();
+      ctx.restore();
+    } else if (o.type === "pendulum_bar") {
+      const bx = o.pivotX + Math.sin(o.angle) * o.length;
+      const by = o.pivotY + Math.cos(o.angle) * o.length;
+
+      ctx.save();
+      // Subtle dotted swing arc guide
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.arc(o.pivotX, o.pivotY, o.length, Math.PI / 2 - o.maxAngle, Math.PI / 2 + o.maxAngle);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Heavy rod from ceiling pivot
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(o.pivotX, o.pivotY - 120);
+      ctx.lineTo(o.pivotX, o.pivotY);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+
+      // Pivot bolt
+      ctx.fillStyle = "#000000";
+      ctx.beginPath();
+      ctx.arc(o.pivotX, o.pivotY, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Spiked swinging bob
+      ctx.translate(bx, by);
+      ctx.rotate(-o.angle * 2);
+      const spikes = 8;
+      ctx.beginPath();
+      for (let i = 0; i < spikes * 2; i++) {
+        const rad = i % 2 === 0 ? o.bobR + 4 : o.bobR - 3;
+        const a = (i / (spikes * 2)) * Math.PI * 2;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "#000000";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(57, 255, 136, 0.65)";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.restore();
     }
   },
 

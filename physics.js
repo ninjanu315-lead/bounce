@@ -172,6 +172,16 @@ Bounce.SoftBall = class SoftBall {
   update(dt, targetSpeed, obstacles, coins) {
     const gravity = 1580;
 
+    // Animate rotating Badland-style hazards every frame
+    for (const o of obstacles) {
+      if (o.type === "saw_gear") {
+        o.angle += o.rotSpeed * dt;
+      } else if (o.type === "pendulum_bar") {
+        o.phase += o.swingSpeed * dt;
+        o.angle = Math.sin(o.phase) * o.maxAngle;
+      }
+    }
+
     if (this.burst) {
       // Simulate shredded rubber ring + bouncing liquid droplets
       for (const n of this.nodes) {
@@ -333,9 +343,36 @@ Bounce.SoftBall = class SoftBall {
 
     // Precise node-vs-obstacle collision for directional rupture
     for (const o of obstacles) {
-      if (o.x > this.cx + 80 || o.x + o.w < this.cx - 80) continue;
-      const ox1 = o.x + 3, oy1 = o.y + 3, ox2 = o.x + o.w - 3, oy2 = o.y + o.h - 3;
+      if (o.x > this.cx + 120 || o.x + o.w < this.cx - 120) continue;
 
+      if (o.type === "saw_gear") {
+        for (let i = 0; i < this.N; i++) {
+          const n = this.nodes[i];
+          const dx = n.x - o.cx, dy = n.y - o.cy;
+          if (dx * dx + dy * dy < (o.r - 2) * (o.r - 2)) {
+            this.triggerRupture(i, n.x, n.y, o.hint);
+            return { hit: true, collectedCoin, slammed };
+          }
+        }
+        continue;
+      }
+
+      if (o.type === "pendulum_bar") {
+        const bx = o.pivotX + Math.sin(o.angle) * o.length;
+        const by = o.pivotY + Math.cos(o.angle) * o.length;
+        for (let i = 0; i < this.N; i++) {
+          const n = this.nodes[i];
+          const dx = n.x - bx, dy = n.y - by;
+          if (dx * dx + dy * dy < (o.bobR - 2) * (o.bobR - 2)) {
+            this.triggerRupture(i, n.x, n.y, o.hint);
+            return { hit: true, collectedCoin, slammed };
+          }
+        }
+        continue;
+      }
+
+      // Standard rectangular obstacles
+      const ox1 = o.x + 3, oy1 = o.y + 3, ox2 = o.x + o.w - 3, oy2 = o.y + o.h - 3;
       for (let i = 0; i < this.N; i++) {
         const n = this.nodes[i];
         if (n.x >= ox1 && n.x <= ox2 && n.y >= oy1 && n.y <= oy2) {
