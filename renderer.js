@@ -56,7 +56,7 @@ Bounce.Renderer = {
     });
   },
 
-  // Real-world urban silhouette objects (#000000) with crisp rim-lights for instant readability
+  // Real-world urban silhouette objects (#000000) + rotating Badland-style hazards
   drawObstacle(ctx, o, groundY) {
     ctx.fillStyle = "#000000";
     ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
@@ -83,7 +83,6 @@ Bounce.Renderer = {
         ctx.lineTo(px + 4, o.y + 8);
         ctx.fill();
       }
-      // Subtle top-spike rim highlight
       ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
       ctx.beginPath();
       ctx.moveTo(o.x, o.y + 10);
@@ -100,7 +99,6 @@ Bounce.Renderer = {
       ctx.lineTo(px + 12, o.y + 12);
       ctx.closePath();
       ctx.fill();
-      // Subtle lamp-head glow rim
       ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
       ctx.beginPath();
       ctx.moveTo(px - 16, o.y + 2);
@@ -111,7 +109,6 @@ Bounce.Renderer = {
       ctx.fillRect(o.x + o.w - 6, o.y - 260, 6, 260);
       ctx.fillRect(o.x, o.y, o.w, o.h);
       ctx.fillRect(o.x - 4, o.y + o.h - 8, o.w + 8, 8);
-      // Clear bottom-edge highlight so slide clearance is obvious
       ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
       ctx.beginPath();
       ctx.moveTo(o.x - 4, o.y + o.h);
@@ -124,7 +121,17 @@ Bounce.Renderer = {
       ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
       for (let x = o.x + 36; x < o.x + o.w - 10; x += 36) {
         ctx.beginPath();
-        } else if (o.type === "saw_gear") {
+        ctx.moveTo(x, o.y);
+        ctx.lineTo(x, o.y + o.h);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(57, 255, 136, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(o.x, o.y + o.h);
+      ctx.lineTo(o.x + o.w, o.y + o.h);
+      ctx.stroke();
+    } else if (o.type === "saw_gear") {
       ctx.save();
       ctx.translate(o.cx, o.cy);
       ctx.rotate(o.angle);
