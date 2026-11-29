@@ -1,5 +1,6 @@
 (() => {
-  const { Economy, Engine, SoftBall, Renderer, UPGRADE_DEFS } = Bounce;
+  const { Audio, Economy, Engine, SoftBall, Renderer, UPGRADE_DEFS } = Bounce;
+  Audio.init();
   Economy.load();
 
   // DOM
@@ -19,6 +20,15 @@
 
   const mapControlToggle = document.getElementById("mapControlToggle");
   const pauseControlToggle = document.getElementById("pauseControlToggle");
+  const pauseMuteToggle = document.getElementById("pauseMuteToggle");
+  function syncMuteUI() {
+    pauseMuteToggle.textContent = Audio.muted ? "SOUND: OFF" : "SOUND: ON";
+  }
+  pauseMuteToggle.addEventListener("click", () => {
+    Audio.toggleMute();
+    syncMuteUI();
+  });
+  syncMuteUI();
 
   const mapViewport = document.getElementById("mapViewport");
   const mapSpacer = document.getElementById("mapSpacer");
@@ -506,7 +516,9 @@
 
   function triggerJump() {
     if (!runState || runState.ended || runState.paused) return;
+    const wasInAir = !runState.ball.grounded;
     runState.ball.jump();
+    Audio.jump(wasInAir);
   }
 
   function triggerDown() {
@@ -515,7 +527,9 @@
     const isDoubleDown = now - lastDownTime < 280;
     lastDownTime = now;
     runState.ball.slide(isDoubleDown);
+    Audio.slide(isDoubleDown);
   }
+  
 
   // Laptop Keyboard (including Esc / P to Pause)
   window.addEventListener("keydown", (e) => {
@@ -573,6 +587,7 @@
   function tick(now) {
     const dt = Math.min(0.033, (now - lastFrameTime) / 1000 || 0.016);
     lastFrameTime = now;
+    
 
     if (runState) {
       const { level, ball } = runState;
@@ -580,7 +595,10 @@
       if (!runState.paused) {
         const res = ball.update(dt, level.metrics.baseSpeed, level.obstacles, level.coins);
 
-        if (res.collectedCoin) runState.coinsGrabbed++;
+        if (res.collectedCoin) {
+          runState.coinsGrabbed++;
+          Audio.coin();
+        }
 
         if (!ball.burst && !runState.ended) {
           runState.elapsed += dt;
@@ -610,9 +628,11 @@
             runState.ended = true;
             if (navigator.vibrate) navigator.vibrate([25, 35, 65]);
             showResult(true);
+            Audio.win();
           }
         } else if (ball.burst && !runState.ended) {
           runState.burstTimer += dt;
+          if (runState.burstTimer === 0) Audio.rupture();
           if (runState.burstTimer > 0.85) {
             runState.ended = true;
             showResult(false);
