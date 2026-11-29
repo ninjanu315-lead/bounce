@@ -48,11 +48,13 @@ Bounce.Economy = {
         bestCoins: {},   // levelId -> finite collected quota
         spentCoins: 0,
         upgrades: { jumpPower: 1, airBoost: 1, powerSlide: 1, fastDrop: 1 },
-        tutorialDone: false
+        tutorialDone: false,
+        controlMode: "swipe"
       };
       this.save();
-    } else if (this.data.tutorialDone === undefined) {
-      this.data.tutorialDone = true;
+    } else {
+      if (this.data.tutorialDone === undefined) this.data.tutorialDone = true;
+      if (!this.data.controlMode) this.data.controlMode = "swipe";
       this.save();
     }
   },
@@ -64,6 +66,12 @@ Bounce.Economy = {
   markTutorialDone() {
     this.data.tutorialDone = true;
     this.save();
+  },
+
+  toggleControlMode() {
+    this.data.controlMode = this.data.controlMode === "buttons" ? "swipe" : "buttons";
+    this.save();
+    return this.data.controlMode;
   },
 
   getTotalStars() {

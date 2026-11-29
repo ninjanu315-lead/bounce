@@ -78,7 +78,10 @@
 
     <footer class="bottom-bar">
       <div class="engine-status" id="engineStatus">ENGINE READY • SCROLL INFINITELY</div>
-      <button id="quickPlayBtn" class="btn-primary">PLAY LEVEL 1</button>
+      <div class="bottom-actions">
+        <button id="mapControlToggle" class="btn-outline">CTRL: SWIPE</button>
+        <button id="quickPlayBtn" class="btn-primary">PLAY LEVEL 1</button>
+      </div>
     </footer>
   </div>
 
@@ -125,13 +128,40 @@
 
     <div class="hud-right">
       <div class="hud-coins"><span class="emerald">◉</span> <span id="hudCoins">0/8</span></div>
-      <button id="exitRunBtn" class="hud-exit" aria-label="Exit to map">✕</button>
+      <button id="pauseRunBtn" class="hud-exit" aria-label="Pause game">||</button>
     </div>
   </div>
 
   <!-- Subtle First-Run Controls Hint (fades out automatically) -->
   <div id="controlHint" class="control-hint hidden"></div>
   <div id="tutorialBanner" class="tutorial-banner hidden"></div>
+  <!-- ON-SCREEN MOBILE CONTROLS (Shown only in Buttons Mode) -->
+  <div id="touchControls" class="touch-controls hidden">
+    <button id="btnSlide" class="touch-btn" aria-label="Slide or Power Slide">
+      <span class="touch-arrow">↓</span>
+      <span class="touch-label">SLIDE</span>
+    </button>
+    <button id="btnJump" class="touch-btn" aria-label="Jump or Double Jump">
+      <span class="touch-arrow">↑</span>
+      <span class="touch-label">JUMP</span>
+    </button>
+  </div>
+
+  <!-- 6. PAUSE OVERLAY -->
+  <div id="pauseOverlay" class="overlay-screen result-backdrop hidden">
+    <div class="result-card">
+      <div class="pause-tag">PAUSED</div>
+      <h2 id="pauseLevelTitle">LEVEL 1</h2>
+      <div class="result-actions">
+        <button id="pauseResumeBtn" class="btn-primary">RESUME</button>
+        <button id="pauseControlToggle" class="btn-outline">CONTROLS: SWIPE</button>
+        <div class="result-sub-actions">
+          <button id="pauseRestartBtn" class="btn-outline">RESTART</button>
+          <button id="pauseMapBtn" class="btn-outline">LEVEL MAP</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- 5. RESULT / RUPTURE OVERLAY -->
   <div id="resultOverlay" class="overlay-screen result-backdrop hidden">

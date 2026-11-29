@@ -12,7 +12,12 @@
   const gameHud = document.getElementById("gameHud");
   const controlHint = document.getElementById("controlHint");
   const tutorialBanner = document.getElementById("tutorialBanner");
+  const touchControls = document.getElementById("touchControls");
+  const pauseOverlay = document.getElementById("pauseOverlay");
   const resultOverlay = document.getElementById("resultOverlay");
+
+  const mapControlToggle = document.getElementById("mapControlToggle");
+  const pauseControlToggle = document.getElementById("pauseControlToggle");
 
   const mapViewport = document.getElementById("mapViewport");
   const mapSpacer = document.getElementById("mapSpacer");
@@ -32,7 +37,26 @@
   window.addEventListener("resize", resize);
   resize();
 
-  // --- 1. ANIMATED STARTUP VECTOR LOGO ('o' bounces from left into final spot) ---
+  // --- CONTROL MODE SYNC (SWIPE vs BUTTONS) ---
+  function syncControlModeUI() {
+    const isButtons = Economy.data.controlMode === "buttons";
+    mapControlToggle.textContent = isButtons ? "CTRL: BTNS" : "CTRL: SWIPE";
+    pauseControlToggle.textContent = isButtons ? "MOBILE CONTROLS: BUTTONS" : "MOBILE CONTROLS: SWIPE";
+
+    const showButtons = isButtons && runState && !runState.ended && !runState.paused;
+    touchControls.classList.toggle("hidden", !showButtons);
+  }
+
+  function handleToggleControlMode() {
+    Economy.toggleControlMode();
+    if (navigator.vibrate) navigator.vibrate(12);
+    syncControlModeUI();
+  }
+
+  mapControlToggle.addEventListener("click", handleToggleControlMode);
+  pauseControlToggle.addEventListener("click", handleToggleControlMode);
+
+  // --- 1. ANIMATED STARTUP VECTOR LOGO ---
   function playSplashAnimation() {
     const trail = document.getElementById("trailPath");
     const bouncingO = document.getElementById("bouncingO");
@@ -91,7 +115,6 @@
   function renderVisibleMapNodes() {
     const scrollTop = mapViewport.scrollTop;
 
-    // Parallax wave for the living background fog as you scroll
     const orbs = document.querySelectorAll("#mapAmbient .ambient-orb");
     if (orbs.length === 3) {
       orbs[0].style.translate = `${Math.sin(scrollTop * 0.0025) * 45}px ${Math.cos(scrollTop * 0.0018) * 35}px`;
@@ -112,9 +135,9 @@
     const lastLvl = Math.min(maxRenderedLimit, bottomLevelVisible);
 
     if (lastLvl >= 1051) {
-      engineStatus.textContent = `LVL ${firstLvl}–${lastLvl}+ • THE ENGINE CONTINUES INFINITELY`;
+      engineStatus.textContent = `LVL ${firstLvl}–${lastLvl}+ • INFINITE`;
     } else {
-      engineStatus.textContent = `BOUNCE ENGINE • VIEWING LVL ${firstLvl}–${lastLvl}`;
+      engineStatus.textContent = `LVL ${firstLvl}–${lastLvl}`;
     }
 
     const svgTop = (firstLvl - 1) * ROW_H;
@@ -188,6 +211,8 @@
     gameHud.classList.add("hidden");
     controlHint.classList.add("hidden");
     tutorialBanner.classList.add("hidden");
+    touchControls.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
     resultOverlay.classList.add("hidden");
     garageScreen.classList.add("hidden");
     mapScreen.classList.remove("hidden");
@@ -198,6 +223,7 @@
     document.getElementById("quickPlayBtn").textContent = `PLAY LEVEL ${nextLvl}`;
     document.getElementById("quickPlayBtn").onclick = () => startLevel(nextLvl);
 
+    syncControlModeUI();
     renderVisibleMapNodes();
   }
 
@@ -205,6 +231,7 @@
   function openGarage() {
     mapScreen.classList.add("hidden");
     resultOverlay.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
     garageScreen.classList.remove("hidden");
     renderGarage();
   }
@@ -257,9 +284,51 @@
     renderGarage();
   });
 
-  // --- 4. GAMEPLAY LOOP ---
+  // --- 4. GAMEPLAY LOOP & PAUSE ---
   let runState = null;
   let lastFrameTime = 0;
+
+  function pauseGame() {
+    if (!runState || runState.ended || runState.paused) return;
+    runState.paused = true;
+    document.getElementById("pauseLevelTitle").textContent = runState.isTutorial
+      ? "TUTORIAL"
+      : `LEVEL ${runState.levelId}`;
+    pauseOverlay.classList.remove("hidden");
+    syncControlModeUI();
+  }
+
+  function resumeGame() {
+    if (!runState || !runState.paused) return;
+    runState.paused = false;
+    pauseOverlay.classList.add("hidden");
+    lastFrameTime = performance.now();
+    syncControlModeUI();
+  }
+
+  document.getElementById("pauseRunBtn").addEventListener("click", pauseGame);
+  document.getElementById("pauseResumeBtn").addEventListener("click", resumeGame);
+  document.getElementById("pauseRestartBtn").addEventListener("click", () => {
+    if (!runState) return;
+    if (runState.isTutorial) startTutorial();
+    else startLevel(runState.levelId);
+  });
+  document.getElementById("pauseMapBtn").addEventListener("click", () => {
+    if (runState && runState.isTutorial) Economy.markTutorialDone();
+    openMap();
+  });
+
+  // Auto-pause if the player switches tabs or gets a call
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && runState && !runState.ended && !runState.paused) {
+      pauseGame();
+    }
+  });
+  window.addEventListener("blur", () => {
+    if (runState && !runState.ended && !runState.paused) {
+      pauseGame();
+    }
+  });
 
   function startLevel(levelId) {
     const level = Engine.generateLevel(levelId);
@@ -273,11 +342,13 @@
       elapsed: 0,
       coinsGrabbed: 0,
       burstTimer: 0,
+      paused: false,
       ended: false
     };
 
     mapScreen.classList.add("hidden");
     garageScreen.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
     resultOverlay.classList.add("hidden");
     tutorialBanner.classList.add("hidden");
     gameHud.classList.remove("hidden");
@@ -286,12 +357,16 @@
     document.getElementById("hudPar").textContent = `PAR ${level.metrics.parTime}s`;
 
     const isTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
-    controlHint.textContent = isTouch
-      ? "SWIPE ↑ JUMP / ↑↑ DOUBLE • SWIPE ↓ SLIDE / ↓↓ POWER SLIDE"
-      : "↑ JUMP / ↑↑ DOUBLE • ↓ SLIDE / ↓↓ POWER SLIDE";
+    const isButtons = Economy.data.controlMode === "buttons";
+    controlHint.textContent = isButtons
+      ? "TAP ↑ JUMP / ↑↑ DOUBLE • TAP ↓ SLIDE / ↓↓ POWER SLIDE"
+      : isTouch
+        ? "SWIPE ↑ JUMP / ↑↑ DOUBLE • SWIPE ↓ SLIDE / ↓↓ POWER SLIDE"
+        : "↑ JUMP / ↑↑ DOUBLE • ↓ SLIDE / ↓↓ POWER SLIDE • P PAUSE";
     controlHint.classList.remove("hidden");
-    setTimeout(() => controlHint.classList.add("hidden"), 3400);
+    setTimeout(() => controlHint.classList.add("hidden"), 3200);
 
+    syncControlModeUI();
     lastFrameTime = performance.now();
   }
 
@@ -307,17 +382,20 @@
       elapsed: 0,
       coinsGrabbed: 0,
       burstTimer: 0,
+      paused: false,
       ended: false
     };
 
     mapScreen.classList.add("hidden");
     garageScreen.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
     resultOverlay.classList.add("hidden");
     controlHint.classList.add("hidden");
     gameHud.classList.remove("hidden");
 
     document.getElementById("hudLevel").textContent = "TUTORIAL";
     document.getElementById("hudPar").textContent = "TRAINING";
+    syncControlModeUI();
     lastFrameTime = performance.now();
   }
 
@@ -325,6 +403,8 @@
 
   function showResult(won) {
     tutorialBanner.classList.add("hidden");
+    touchControls.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
 
     if (runState.isTutorial) {
       Economy.markTutorialDone();
@@ -392,33 +472,36 @@
     }
   }
 
-  document.getElementById("exitRunBtn").addEventListener("click", () => {
-    if (runState && runState.isTutorial) Economy.markTutorialDone();
-    openMap();
-  });
   document.getElementById("resultGarageBtn").addEventListener("click", openGarage);
   document.getElementById("resultMapBtn").addEventListener("click", openMap);
 
-  // --- 5. CONTROLS (Keyboard + Pure Mobile Swipes, Zero Buttons) ---
+  // --- 5. CONTROLS (Keyboard + Swipe Mode + On-Screen Button Mode) ---
   let lastDownTime = 0;
 
   function triggerJump() {
-    if (!runState || runState.ended) return;
+    if (!runState || runState.ended || runState.paused) return;
     runState.ball.jump();
   }
 
   function triggerDown() {
-    if (!runState || runState.ended) return;
+    if (!runState || runState.ended || runState.paused) return;
     const now = performance.now();
     const isDoubleDown = now - lastDownTime < 280;
     lastDownTime = now;
     runState.ball.slide(isDoubleDown);
   }
 
-  // Laptop Keyboard
+  // Laptop Keyboard (including Esc / P to Pause)
   window.addEventListener("keydown", (e) => {
     if (!runState || runState.ended) return;
     if (e.repeat) return;
+    if (e.key === "Escape" || e.key === "p" || e.key === "P") {
+      e.preventDefault();
+      if (runState.paused) resumeGame();
+      else pauseGame();
+      return;
+    }
+    if (runState.paused) return;
     if (e.key === "ArrowUp" || e.key === "w" || e.key === "W" || e.key === " ") {
       e.preventDefault();
       triggerJump();
@@ -428,18 +511,28 @@
     }
   });
 
-  // Mobile Pure Swipe Engine (Triggers instantly on 24px motion — no wait for lift!)
+  // On-Screen Buttons (Instant touchstart + mouse fallback for testing)
+  const btnJump = document.getElementById("btnJump");
+  const btnSlide = document.getElementById("btnSlide");
+
+  btnJump.addEventListener("touchstart", (e) => { e.preventDefault(); triggerJump(); }, { passive: false });
+  btnJump.addEventListener("mousedown", (e) => { e.preventDefault(); triggerJump(); });
+
+  btnSlide.addEventListener("touchstart", (e) => { e.preventDefault(); triggerDown(); }, { passive: false });
+  btnSlide.addEventListener("mousedown", (e) => { e.preventDefault(); triggerDown(); });
+
+  // Mobile Pure Swipe Engine (Active only in Swipe Mode)
   let touchStartY = 0;
   let swipeConsumed = false;
 
   canvas.addEventListener("touchstart", (e) => {
-    if (!runState || runState.ended) return;
+    if (!runState || runState.ended || runState.paused || Economy.data.controlMode === "buttons") return;
     touchStartY = e.touches[0].clientY;
     swipeConsumed = false;
   }, { passive: true });
 
   canvas.addEventListener("touchmove", (e) => {
-    if (!runState || runState.ended || swipeConsumed) return;
+    if (!runState || runState.ended || runState.paused || swipeConsumed || Economy.data.controlMode === "buttons") return;
     const dy = e.touches[0].clientY - touchStartY;
     if (dy < -24) {
       swipeConsumed = true;
@@ -457,43 +550,47 @@
 
     if (runState) {
       const { level, ball } = runState;
-      const res = ball.update(dt, level.metrics.baseSpeed, level.obstacles, level.coins);
 
-      if (res.collectedCoin) runState.coinsGrabbed++;
+      if (!runState.paused) {
+        const res = ball.update(dt, level.metrics.baseSpeed, level.obstacles, level.coins);
 
-      if (!ball.burst && !runState.ended) {
-        runState.elapsed += dt;
+        if (res.collectedCoin) runState.coinsGrabbed++;
 
-        // HUD Update
-        const pct = Math.min(100, Math.max(0, ((ball.cx - 160) / (level.finishX - 160)) * 100));
-        const remM = Math.max(0, Math.ceil((level.finishX - ball.cx) / Engine.PX_PER_M));
-        document.getElementById("hudProgressFill").style.width = `${pct}%`;
-        document.getElementById("hudDist").textContent = `${remM} m`;
-        document.getElementById("hudTimer").textContent = `${runState.elapsed.toFixed(1)}s`;
-        document.getElementById("hudCoins").textContent = `${runState.coinsGrabbed}/${level.metrics.coinQuota}`;
+        if (!ball.burst && !runState.ended) {
+          runState.elapsed += dt;
 
-        // Live Tutorial Prompts
-        if (runState.isTutorial) {
-          const isTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
-          const active = level.prompts.find((p) => ball.cx >= p.xStart && ball.cx <= p.xEnd);
-          if (active) {
-            tutorialBanner.textContent = isTouch ? active.touch : active.key;
-            tutorialBanner.classList.remove("hidden");
-          } else {
-            tutorialBanner.classList.add("hidden");
+          const pct = Math.min(100, Math.max(0, ((ball.cx - 160) / (level.finishX - 160)) * 100));
+          const remM = Math.max(0, Math.ceil((level.finishX - ball.cx) / Engine.PX_PER_M));
+          document.getElementById("hudProgressFill").style.width = `${pct}%`;
+          document.getElementById("hudDist").textContent = `${remM} m`;
+          document.getElementById("hudTimer").textContent = `${runState.elapsed.toFixed(1)}s`;
+          document.getElementById("hudCoins").textContent = `${runState.coinsGrabbed}/${level.metrics.coinQuota}`;
+
+          if (runState.isTutorial) {
+            const isTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
+            const isButtons = Economy.data.controlMode === "buttons";
+            const active = level.prompts.find((p) => ball.cx >= p.xStart && ball.cx <= p.xEnd);
+            if (active) {
+              let msg = isTouch ? active.touch : active.key;
+              if (isButtons) msg = msg.replace(/SWIPE/g, "TAP");
+              tutorialBanner.textContent = msg;
+              tutorialBanner.classList.remove("hidden");
+            } else {
+              tutorialBanner.classList.add("hidden");
+            }
           }
-        }
 
-        if (ball.cx >= level.finishX) {
-          runState.ended = true;
-          if (navigator.vibrate) navigator.vibrate([25, 35, 65]);
-          showResult(true);
-        }
-      } else if (ball.burst && !runState.ended) {
-        runState.burstTimer += dt;
-        if (runState.burstTimer > 0.85) {
-          runState.ended = true;
-          showResult(false);
+          if (ball.cx >= level.finishX) {
+            runState.ended = true;
+            if (navigator.vibrate) navigator.vibrate([25, 35, 65]);
+            showResult(true);
+          }
+        } else if (ball.burst && !runState.ended) {
+          runState.burstTimer += dt;
+          if (runState.burstTimer > 0.85) {
+            runState.ended = true;
+            showResult(false);
+          }
         }
       }
 

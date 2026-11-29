@@ -529,3 +529,71 @@ html, body {
 .garage-body::-webkit-scrollbar-thumb:hover {
   background: #39FF88;
 }
+/* --- MAP BOTTOM ACTIONS & PAUSE --- */
+.bottom-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pause-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--moss);
+  margin-bottom: 6px;
+}
+
+/* --- ON-SCREEN MOBILE BUTTONS (Left: Slide, Right: Jump) --- */
+.touch-controls {
+  position: fixed;
+  bottom: 22px;
+  left: 18px;
+  right: 18px;
+  z-index: 15;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.touch-btn {
+  pointer-events: auto;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.52);
+  border: 2px solid var(--moss);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-family: var(--mono);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.touch-btn:active {
+  background: var(--emerald-dim);
+  border-color: var(--emerald);
+  color: var(--emerald);
+  transform: scale(0.94);
+}
+
+.touch-arrow {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.touch-label {
+  font-size: 9px;
+  letter-spacing: 1.2px;
+  color: var(--moss);
+}
+
+.touch-btn:active .touch-label {
+  color: var(--emerald);
+}
