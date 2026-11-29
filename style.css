@@ -815,3 +815,29 @@ h1, h2, h3 {
     0 10px 28px rgba(57, 255, 136, 0.26),
     inset 0 1px 1px rgba(255, 255, 255, 0.6);
 }
+/* =========================================================
+   v2.5: TOUCH-ORIGIN LIQUID RIPPLE & FLOATING GLASS HUD
+   ========================================================= */
+.liquid-btn::after {
+  background: radial-gradient(
+    circle at var(--tap-x, calc(50% + var(--tilt-x) * 38%)) var(--tap-y, calc(50% + var(--tilt-y) * 38%)),
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.06) 38%,
+    rgba(255, 255, 255, 0) 70%
+  );
+}
+
+.hud-left,
+.hud-center {
+  background: linear-gradient(
+    var(--glare-angle),
+    rgba(0, 0, 0, 0.38) 0%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  padding: 8px 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 20px rgba(0, 0, 0, 0.28);
+}

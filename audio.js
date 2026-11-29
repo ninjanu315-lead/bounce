@@ -201,5 +201,42 @@ Bounce.Audio = {
     gain.connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.06);
+  },
+
+  slam(combo = 1) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(145 + combo * 15, now);
+    osc.frequency.exponentialRampToValueAtTime(38, now + 0.16);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.19);
+  },
+
+  kineticLaunch(combo = 1) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const freqs = [330, 495, 660 + combo * 110];
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, now + idx * 0.025);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.45, now + 0.22);
+      gain.gain.setValueAtTime(0.14, now + idx * 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.025);
+      osc.stop(now + 0.25);
+    });
   }
 };

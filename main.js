@@ -3,6 +3,31 @@
   Audio.init();
   Economy.load();
 
+  // --- PERSONAL BEST GHOST SYSTEM ---
+  const GhostSystem = {
+    key(lvl) { return `bounce_ghost_v2_${lvl}`; },
+    load(lvl) {
+      try { return JSON.parse(localStorage.getItem(this.key(lvl))) || null; }
+      catch { return null; }
+    },
+    saveIfBest(lvl, elapsed, samples) {
+      const prev = this.load(lvl);
+      if (!prev || elapsed < prev.time) {
+        try {
+          localStorage.setItem(this.key(lvl), JSON.stringify({ time: elapsed, samples }));
+        } catch {}
+      }
+    },
+    sampleAt(ghost, t) {
+      if (!ghost || !ghost.samples || ghost.samples.length === 0) return null;
+      const idx = Math.floor(t * 10);
+      if (idx >= ghost.samples.length - 1) return ghost.samples[ghost.samples.length - 1];
+      const a = ghost.samples[idx], b = ghost.samples[idx + 1];
+      const f = (t * 10) - idx;
+      return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+    }
+  };
+
   // DOM
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
@@ -66,7 +91,6 @@
 
   mapControlToggle.addEventListener("click", handleToggleControlMode);
   pauseControlToggle.addEventListener("click", handleToggleControlMode);
-  
 
   // --- 1. TWO-STAGE STARTUP (FIGARAZ Studios -> Animated bounce Logo) ---
   function playSplashAnimation() {
@@ -288,7 +312,7 @@
           <div class="upg-desc">${u.desc}</div>
           <div class="upg-pips">${pips}</div>
         </div>
-        <button class="btn-outline" ${maxed || coins < cost ? "disabled" : ""}>
+        <button class="btn-outline liquid-btn" ${maxed || coins < cost ? "disabled" : ""}>
           ${maxed ? "MAX" : `${cost} ◉`}
         </button>
       `;
@@ -365,7 +389,7 @@
     }
   });
 
-function startLevel(levelId) {
+  function startLevel(levelId) {
     Audio.ensureContext();
     const level = Engine.generateLevel(levelId);
     const ball = new SoftBall(160, Engine.GROUND_Y, { ...Economy.data.upgrades });
@@ -379,7 +403,11 @@ function startLevel(levelId) {
       coinsGrabbed: 0,
       burstTimer: 0,
       paused: false,
-      ended: false
+      ended: false,
+      ghostRecord: [],
+      ghostLastT: 0,
+      pbGhost: GhostSystem.load(levelId),
+      ghostPos: null
     };
 
     mapScreen.classList.add("hidden");
@@ -420,7 +448,11 @@ function startLevel(levelId) {
       coinsGrabbed: 0,
       burstTimer: 0,
       paused: false,
-      ended: false
+      ended: false,
+      ghostRecord: [],
+      ghostLastT: 0,
+      pbGhost: null,
+      ghostPos: null
     };
 
     mapScreen.classList.add("hidden");
@@ -516,12 +548,16 @@ function startLevel(levelId) {
   // --- 5. CONTROLS (Keyboard + Swipe Mode + On-Screen Button Mode) ---
   let lastDownTime = 0;
 
-function triggerJump() {
+  function triggerJump() {
     if (!runState || runState.ended || runState.paused) return;
     const wasInAir = !runState.ball.grounded;
     const res = runState.ball.jump();
-    if (res === "kinetic") Audio.jump(true);
-    else if (res) Audio.jump(wasInAir);
+    if (res === "kinetic") {
+      if (Audio.kineticLaunch) Audio.kineticLaunch(runState.ball.slamCombo || 1);
+      else Audio.jump(true);
+    } else if (res) {
+      Audio.jump(wasInAir);
+    }
   }
 
   function triggerDown() {
@@ -532,7 +568,6 @@ function triggerJump() {
     runState.ball.slide(isDoubleDown);
     Audio.slide(isDoubleDown);
   }
-  
 
   // Laptop Keyboard (including Esc / P to Pause)
   window.addEventListener("keydown", (e) => {
@@ -590,13 +625,16 @@ function triggerJump() {
   function tick(now) {
     const dt = Math.min(0.033, (now - lastFrameTime) / 1000 || 0.016);
     lastFrameTime = now;
-    
 
     if (runState) {
       const { level, ball } = runState;
 
       if (!runState.paused) {
         const res = ball.update(dt, level.metrics.baseSpeed, level.obstacles, level.coins);
+
+        if (res.slammed && Audio.slam) {
+          Audio.slam(ball.slamCombo || 1);
+        }
 
         if (res.collectedCoin) {
           runState.coinsGrabbed++;
@@ -605,6 +643,13 @@ function triggerJump() {
 
         if (!ball.burst && !runState.ended) {
           runState.elapsed += dt;
+
+          // Record & sample Personal Best Ghost
+          if (runState.elapsed - runState.ghostLastT >= 0.1) {
+            runState.ghostLastT = runState.elapsed;
+            runState.ghostRecord.push({ x: Math.round(ball.cx), y: Math.round(ball.cy) });
+          }
+          runState.ghostPos = GhostSystem.sampleAt(runState.pbGhost, runState.elapsed);
 
           const pct = Math.min(100, Math.max(0, ((ball.cx - 160) / (level.finishX - 160)) * 100));
           const remM = Math.max(0, Math.ceil((level.finishX - ball.cx) / Engine.PX_PER_M));
@@ -629,6 +674,9 @@ function triggerJump() {
 
           if (ball.cx >= level.finishX) {
             runState.ended = true;
+            if (!runState.isTutorial) {
+              GhostSystem.saveIfBest(runState.levelId, runState.elapsed, runState.ghostRecord);
+            }
             if (navigator.vibrate) navigator.vibrate([25, 35, 65]);
             showResult(true);
             Audio.win();
@@ -654,19 +702,18 @@ function triggerJump() {
   requestAnimationFrame(tick);
   playSplashAnimation();
 })();
+
 /* =========================================================
-   LIQUID GLASS GYROSCOPE & TILT REFLECTION ENGINE
+   LIQUID GLASS GYROSCOPE, TILT REFLECTION & TAP RIPPLE
    ========================================================= */
 (function initLiquidGlassTilt() {
   let targetX = 0, targetY = 0;
   let currX = 0, currY = 0;
   let gyroEnabled = false;
 
-  // 1. Mobile Gyroscope / Tilt (Android works immediately; iOS unlocks on first tap)
   function handleOrientation(e) {
     if (e.gamma === null || e.beta === null) return;
     gyroEnabled = true;
-    // Clamp tilt to comfortable +/- 35 degrees
     targetX = Math.max(-1, Math.min(1, e.gamma / 35));
     targetY = Math.max(-1, Math.min(1, (e.beta - 45) / 35));
   }
@@ -684,18 +731,25 @@ function triggerJump() {
     }
   }
 
-  // Unlock gyroscope on first user tap/click
   window.addEventListener("pointerdown", enableGyro, { once: true });
   enableGyro();
 
-  // 2. Desktop Mouse Fallback (so reflections glide on laptop too)
+  // Touch-Origin Light Ripple on Liquid Glass Buttons
+  document.addEventListener("pointerdown", (e) => {
+    const btn = e.target.closest(".liquid-btn");
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    btn.style.setProperty("--tap-x", `${((e.clientX - rect.left) / rect.width) * 100}%`);
+    btn.style.setProperty("--tap-y", `${((e.clientY - rect.top) / rect.height) * 100}%`);
+  }, { passive: true });
+
+  // Desktop Mouse Fallback
   window.addEventListener("pointermove", (e) => {
     if (gyroEnabled) return;
     targetX = (e.clientX / window.innerWidth) * 2 - 1;
     targetY = (e.clientY / window.innerHeight) * 2 - 1;
   }, { passive: true });
 
-  // 3. Smooth 60fps Lerp Loop -> updates CSS variables
   function updateGlassLight() {
     currX += (targetX - currX) * 0.12;
     currY += (targetY - currY) * 0.12;

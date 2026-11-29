@@ -2,28 +2,27 @@ window.Bounce = window.Bounce || {};
 
 Bounce.Renderer = {
   // Brighter, high-contrast breathing fog so #000000 silhouettes pop clearly
-  drawAtmosphericFog(ctx, W, H, time) {
+  drawAtmosphericFog(ctx, W, H, time, combo = 0) {
     const hue1 = (145 + Math.sin(time * 0.045) * 65 + 360) % 360;
     const hue2 = (hue1 + 42 + Math.cos(time * 0.03) * 28) % 360;
     const hue3 = (hue1 + 95) % 360;
+    const boost = Math.min(12, combo * 4);
 
-    // Luminous horizon gradient (darker top, bright misty horizon behind obstacles)
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, `hsl(${hue1}, 24%, 26%)`);
-    sky.addColorStop(0.5, `hsl(${hue2}, 28%, 46%)`);
-    sky.addColorStop(0.85, `hsl(${hue3}, 26%, 68%)`);
+    sky.addColorStop(0, `hsl(${hue1}, ${24 + boost}%, ${26 + boost * 0.4}%)`);
+    sky.addColorStop(0.5, `hsl(${hue2}, ${28 + boost}%, ${46 + boost * 0.4}%)`);
+    sky.addColorStop(0.85, `hsl(${hue3}, ${26 + boost}%, ${68 + boost * 0.3}%)`);
     sky.addColorStop(1, `hsl(${hue3}, 20%, 58%)`);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle drifting fog clouds
     for (let i = 0; i < 4; i++) {
       const fx = ((Math.sin(time * (0.06 + i * 0.015) + i * 2.1) * 0.5 + 0.5) * W);
       const fy = H * (0.3 + i * 0.14) + Math.cos(time * 0.08 + i) * 28;
       const rad = Math.max(W, H) * (0.35 + i * 0.06);
       const fog = ctx.createRadialGradient(fx, fy, 10, fx, fy, rad);
       const h = (hue2 + i * 26) % 360;
-      fog.addColorStop(0, `hsla(${h}, 35%, 78%, 0.24)`);
+      fog.addColorStop(0, `hsla(${h}, ${35 + boost}%, 78%, 0.24)`);
       fog.addColorStop(1, `hsla(${h}, 35%, 78%, 0)`);
       ctx.fillStyle = fog;
       ctx.fillRect(0, 0, W, H);
@@ -339,26 +338,86 @@ Bounce.Renderer = {
 
     ctx.restore();
   },
+  drawTrailAndParticles(ctx, ball) {
+    ctx.save();
 
+    // Kinetic Ribbon Trail
+    if (ball.trail && ball.trail.length > 1) {
+      for (let i = 0; i < ball.trail.length; i++) {
+        const pt = ball.trail[i];
+        const a = Math.max(0, pt.life / pt.maxLife);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r * (0.55 + a * 0.45), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(57, 255, 136, ${a * 0.28})`;
+        ctx.fill();
+      }
+    }
+
+    // Impact Dust & Slide Sparks
+    if (ball.particles && ball.particles.length > 0) {
+      for (const p of ball.particles) {
+        const a = Math.max(0, p.life / p.maxLife);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+  },
+
+  drawGhost(ctx, ghostPos) {
+    if (!ghostPos) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(ghostPos.x, ghostPos.y, 20, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(57, 255, 136, 0.45)";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.font = "700 9px -apple-system, Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("PB", ghostPos.x, ghostPos.y - 26);
+    ctx.restore();
+  },
   render(ctx, W, H, state, time) {
-    const isPortrait = H > W;
-    const scale = isPortrait ? Math.min(H / 620, W / 460) : H / 520;
+  const isPortrait = H > W;
+    const baseScale = isPortrait ? Math.min(H / 620, W / 460) : H / 520;
+
+    // Dynamic Look-Ahead Zoom (pulls back smoothly on high speed / Super-Bounce)
+    const speedRatio = Math.max(0, Math.min(1, (state.ball.vx - 320) / 360));
+    const zoomTarget = 1 - speedRatio * 0.07 - (state.ball.superBounceTimer > 0 ? 0.05 : 0);
+    this._smoothZoom = (this._smoothZoom || 1) + (zoomTarget - (this._smoothZoom || 1)) * 0.08;
+    const scale = baseScale * this._smoothZoom;
+
     const viewW = W / scale;
     const viewH = H / scale;
     const groundY = Bounce.Engine.GROUND_Y;
 
-    // 1. Brighter breathing atmospheric fog
-    this.drawAtmosphericFog(ctx, W, H, time);
+    // 1. Combo-reactive breathing atmospheric fog
+    this.drawAtmosphericFog(ctx, W, H, time, state.ball.slamCombo || 0);
 
     ctx.save();
+    // Apply damped micro screen shake
+    if (state.ball.shake > 0.2) {
+      const sx = (Math.random() - 0.5) * state.ball.shake;
+      const sy = (Math.random() - 0.5) * state.ball.shake;
+      ctx.translate(sx, sy);
+    }
     ctx.scale(scale, scale);
 
     const yOffset = viewH - groundY - (isPortrait ? 120 : 85);
     ctx.translate(0, yOffset);
 
-    const anchorX = viewW * 0.24;
+    const anchorX = viewW * (state.ball.superBounceTimer > 0 ? 0.21 : 0.24);
     const camX = state.ball.cx - anchorX;
-
     // 2. Hazy parallax skyline
     this.drawParallaxSkyline(ctx, camX, groundY, viewW);
 
@@ -406,7 +465,9 @@ Bounce.Renderer = {
       ctx.strokeStyle = "#39FF88";
       ctx.stroke();
     }
-
+    // v2.5: Personal Best Ghost + Kinetic Trail & Dust/Sparks
+    this.drawGhost(ctx, state.ghostPos);
+    this.drawTrailAndParticles(ctx, state.ball);
     // v2.0: Kinetic Spring-Slam FX (drawn behind the ball)
     this.drawKineticFX(ctx, state.ball, time);
 

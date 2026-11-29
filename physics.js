@@ -26,7 +26,11 @@ Bounce.SoftBall = class SoftBall {
     this.chargeTimer = 0;      // Window on ground to release stored energy
     this.slamCombo = 0;        // Chains up to 3
     this.superBounceTimer = 0; // Active visual window after kinetic launch
-
+    // v2.5: Juice (Trail, Dust/Sparks, Shake, Hitstop)
+    this.trail = [];
+    this.particles = [];
+    this.shake = 0;
+    this.hitstop = 0;
     // Rupture state
     this.burst = false;
     this.ruptureIdx = -1;
@@ -125,9 +129,25 @@ Bounce.SoftBall = class SoftBall {
       n.oy -= iy;
     }
   }
+  spawnParticles(x, y, count, color, spreadY = -140) {
+    for (let i = 0; i < count; i++) {
+      this.particles.push({
+        x,
+        y,
+        vx: (Math.random() - 0.5) * 240 - this.vx * 0.25,
+        vy: spreadY * (0.4 + Math.random() * 0.8),
+        r: 1.8 + Math.random() * 2.8,
+        life: 0.32 + Math.random() * 0.25,
+        maxLife: 0.55,
+        color
+      });
+    }
+  }
 
   // Trigger realistic directional balloon rupture right at the obstacle contact point
   triggerRupture(contactNodeIdx, hitX, hitY, hint) {
+    this.shake = 12;
+    this.hitstop = 0.045;
     this.burst = true;
     this.ruptureIdx = contactNodeIdx;
     this.hitHint = hint || "";
@@ -170,7 +190,13 @@ Bounce.SoftBall = class SoftBall {
   }
 
   update(dt, targetSpeed, obstacles, coins) {
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 32);
+    if (this.hitstop > 0) {
+      this.hitstop -= dt;
+      return { hit: false, collectedCoin: false, slammed: false };
+    }
     const gravity = 1580;
+
 
     // Animate rotating Badland-style hazards every frame
     for (const o of obstacles) {
@@ -281,6 +307,9 @@ Bounce.SoftBall = class SoftBall {
           this.storedEnergy = Math.min(1, Math.max(0.55, baseCharge) + (this.slamCombo - 1) * 0.15);
           this.chargeTimer = 0.65; // 0.65s window to jump and unleash
           slammed = true;
+          this.shake = 6.5 + this.slamCombo * 1.5;
+          this.hitstop = 0.028;
+          this.spawnParticles(this.cx, this.groundY - 2, 10, "#39FF88", -170);
           if (navigator.vibrate) navigator.vibrate(24);
         } else {
           if (navigator.vibrate) navigator.vibrate(10);
@@ -330,7 +359,34 @@ Bounce.SoftBall = class SoftBall {
         if (b.y > this.groundY) b.y = this.groundY;
       }
     }
+    // Kinetic Ribbon Trail (active during Power Slide or Super-Bounce)
+    if (this.superBounceTimer > 0 || this.slideMode === 2 || this.isSlamming) {
+      this.trail.push({ x: this.cx, y: this.cy, r: targetRy, life: 0.24, maxLife: 0.24 });
+      if (this.slideMode === 2 && this.grounded && Math.random() < 0.45) {
+        this.spawnParticles(this.cx - this.R * 0.6, this.groundY - 2, 1, "rgba(255,255,255,0.75)", -65);
+      }
+    }
+    for (let i = this.trail.length - 1; i >= 0; i--) {
+      this.trail[i].life -= dt;
+      if (this.trail[i].life <= 0) this.trail.splice(i, 1);
+    }
 
+    // Update impact dust & sparks
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.particles.splice(i, 1);
+        continue;
+      }
+      p.vy += 680 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.y > this.groundY - p.r) {
+        p.y = this.groundY - p.r;
+        p.vy *= -0.35;
+      }
+    }
     // Coin pickup check
     let collectedCoin = false;
     for (const c of coins) {
