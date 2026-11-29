@@ -66,6 +66,7 @@
 
   mapControlToggle.addEventListener("click", handleToggleControlMode);
   pauseControlToggle.addEventListener("click", handleToggleControlMode);
+  
 
   // --- 1. TWO-STAGE STARTUP (FIGARAZ Studios -> Animated bounce Logo) ---
   function playSplashAnimation() {
