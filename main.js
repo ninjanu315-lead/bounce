@@ -654,3 +654,59 @@ function triggerJump() {
   requestAnimationFrame(tick);
   playSplashAnimation();
 })();
+/* =========================================================
+   LIQUID GLASS GYROSCOPE & TILT REFLECTION ENGINE
+   ========================================================= */
+(function initLiquidGlassTilt() {
+  let targetX = 0, targetY = 0;
+  let currX = 0, currY = 0;
+  let gyroEnabled = false;
+
+  // 1. Mobile Gyroscope / Tilt (Android works immediately; iOS unlocks on first tap)
+  function handleOrientation(e) {
+    if (e.gamma === null || e.beta === null) return;
+    gyroEnabled = true;
+    // Clamp tilt to comfortable +/- 35 degrees
+    targetX = Math.max(-1, Math.min(1, e.gamma / 35));
+    targetY = Math.max(-1, Math.min(1, (e.beta - 45) / 35));
+  }
+
+  function enableGyro() {
+    if (typeof DeviceOrientationEvent !== "undefined" &&
+        typeof DeviceOrientationEvent.requestPermission === "function") {
+      DeviceOrientationEvent.requestPermission()
+        .then((res) => {
+          if (res === "granted") window.addEventListener("deviceorientation", handleOrientation, true);
+        })
+        .catch(() => {});
+    } else {
+      window.addEventListener("deviceorientation", handleOrientation, true);
+    }
+  }
+
+  // Unlock gyroscope on first user tap/click
+  window.addEventListener("pointerdown", enableGyro, { once: true });
+  enableGyro();
+
+  // 2. Desktop Mouse Fallback (so reflections glide on laptop too)
+  window.addEventListener("pointermove", (e) => {
+    if (gyroEnabled) return;
+    targetX = (e.clientX / window.innerWidth) * 2 - 1;
+    targetY = (e.clientY / window.innerHeight) * 2 - 1;
+  }, { passive: true });
+
+  // 3. Smooth 60fps Lerp Loop -> updates CSS variables
+  function updateGlassLight() {
+    currX += (targetX - currX) * 0.12;
+    currY += (targetY - currY) * 0.12;
+
+    const angle = 135 + currX * 48 - currY * 28;
+    const root = document.documentElement.style;
+    root.setProperty("--tilt-x", currX.toFixed(3));
+    root.setProperty("--tilt-y", currY.toFixed(3));
+    root.setProperty("--glare-angle", `${angle.toFixed(1)}deg`);
+
+    requestAnimationFrame(updateGlassLight);
+  }
+  requestAnimationFrame(updateGlassLight);
+})();

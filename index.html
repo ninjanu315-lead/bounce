@@ -16,50 +16,34 @@
   <!-- Full-Viewport Vector Game Canvas -->
   <canvas id="gameCanvas"></canvas>
 
-  <!-- 1. ANIMATED VECTOR STARTUP SPLASH -->
   <!-- 1. TWO-STAGE STARTUP: FIGARAZ STUDIOS (B&W) -> BOUNCE -->
   <div id="splashScreen" class="overlay-screen">
     <!-- Stage 1: FIGARAZ Studios Monochrome Bumper -->
     <div id="studioBumper" class="studio-bumper">
       <svg class="studio-boat-svg" viewBox="0 0 240 185" aria-label="FIGARAZ Studios logo">
-        <!-- Detailed Sailboat + Titanic Couple at Bow (Swishes In) -->
         <g id="detailedBoat" class="boat-detailed">
-          <!-- Rigging -->
           <line x1="112" y1="22" x2="48" y2="136" stroke="#FFFFFF" stroke-width="1.2" opacity="0.85" />
           <line x1="112" y1="22" x2="188" y2="134" stroke="#FFFFFF" stroke-width="1.2" opacity="0.85" />
           <line x1="112" y1="14" x2="112" y2="138" stroke="#FFFFFF" stroke-width="2.4" />
-          <!-- Mainsail & Jib (pulled slightly back so bow is open) -->
           <path d="M 110 26 Q 94 86 64 126 L 110 126 Z" fill="#FFFFFF" />
           <path d="M 115 26 Q 144 74 164 124 Q 138 119 120 125 Q 124 80 115 26 Z" fill="#FFFFFF" />
-          <!-- Hull (extended bow for the couple) -->
           <path d="M 42 135 L 204 132 Q 194 149 176 150 L 52 150 Q 44 146 42 135 Z" fill="#FFFFFF" />
-          <!-- Cabin -->
           <path d="M 78 135 L 86 126 L 106 127 L 110 135 Z" fill="#FFFFFF" />
-          <!-- Titanic Couple Silhouette (larger & standing clearly on the open bow) -->
           <g fill="#FFFFFF">
-            <!-- Guy behind -->
             <circle cx="182" cy="110" r="3.2" />
             <path d="M 179 114 L 185 114 L 186 133 L 178 133 Z" />
-            <!-- Girl leaning forward at the tip -->
             <circle cx="191" cy="112" r="3" />
             <path d="M 188 116 L 194 116 L 195 133 L 187 133 Z" />
-            <!-- Outstretched Titanic arms -->
             <path d="M 180 118 L 204 112" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
             <path d="M 184 120 L 201 118" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" />
           </g>
-          <!-- Motion Wake -->
           <line x1="8" y1="150" x2="48" y2="150" stroke="#FFFFFF" stroke-width="1.5" opacity="0.5" />
         </g>
 
-        <!-- Minimalist Doodle Boat (Snaps In & Holds) -->
         <g id="doodleBoat" class="boat-doodle">
-          <!-- Back Sail -->
           <path d="M 112 30 Q 100 84 82 130 Q 98 124 110 125 Q 116 84 112 30 Z" fill="#FFFFFF" />
-          <!-- Front Sail -->
           <path d="M 116 20 Q 146 66 158 122 Q 138 127 118 125 Q 124 76 116 20 Z" fill="#FFFFFF" />
-          <!-- Bold Curved Hull -->
           <path d="M 68 134 Q 118 134 174 123 Q 170 144 156 150 L 74 150 Q 67 144 68 134 Z" fill="#FFFFFF" />
-          <!-- Two Sleek Water Strokes -->
           <path d="M 38 156 Q 120 153 202 156 Q 120 159 38 156 Z" fill="#FFFFFF" />
           <path d="M 64 164 Q 120 162 176 164 Q 120 166 64 164 Z" fill="#FFFFFF" opacity="0.85" />
         </g>
@@ -69,14 +53,14 @@
       <div class="studio-sub">STUDIOS</div>
     </div>
 
-    <!-- Stage 2: Animated bounce Logo (Game's Own Palette) -->
+    <!-- Stage 2: Animated bounce Logo -->
     <div id="bounceBumper" class="bounce-bumper hidden">
       <svg id="splashLogo" class="splash-svg" viewBox="0 0 420 210" aria-label="bounce logo">
         <path id="trailPath"
           d="M 28 74 Q 108 70 132 162 Q 156 64 252 60"
           fill="none" stroke="#6B8F63" stroke-width="5"
           stroke-linecap="round" stroke-dasharray="10 12" />
-        <g fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-weight="900" font-size="74">
+        <g fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif" font-weight="900" font-size="74">
           <text x="56" y="168">b</text>
           <text x="172" y="168">u</text>
           <text x="228" y="168">n</text>
@@ -102,7 +86,7 @@
       <div class="brand-mini">
         <svg viewBox="0 0 210 72" width="96" height="33">
           <path d="M 10 24 Q 44 22 54 56 Q 66 20 108 18" fill="none" stroke="#6B8F63" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round"/>
-          <g fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="900" font-size="30">
+          <g fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif" font-weight="900" font-size="30">
             <text x="20" y="60">b</text>
             <text x="72" y="60">u</text>
             <text x="95" y="60">n</text>
@@ -114,10 +98,10 @@
       </div>
 
       <div class="resource-strip">
-        <div class="res-pill"><span class="emerald">★</span> <b id="mapStars">0</b></div>
-        <div class="res-pill"><span class="emerald">◉</span> <b id="mapCoins">0</b></div>
-        <button id="openTutorialBtn" class="btn-outline">TUTORIAL</button>
-        <button id="openGarageBtn" class="btn-outline">UPGRADES</button>
+        <div class="res-pill liquid-glass"><span class="emerald">★</span> <b id="mapStars">0</b></div>
+        <div class="res-pill liquid-glass"><span class="emerald">◉</span> <b id="mapCoins">0</b></div>
+        <button id="openTutorialBtn" class="btn-outline liquid-btn">TUTORIAL</button>
+        <button id="openGarageBtn" class="btn-outline liquid-btn">UPGRADES</button>
       </div>
     </header>
 
@@ -131,9 +115,9 @@
     <footer class="bottom-bar">
       <div class="engine-status" id="engineStatus">ENGINE READY • SCROLL INFINITELY</div>
       <div class="bottom-actions">
-        <button id="openCreditsBtn" class="btn-outline" aria-label="Credits">©</button>
-        <button id="mapControlToggle" class="btn-outline">CTRL: SWIPE</button>
-        <button id="quickPlayBtn" class="btn-primary">PLAY LEVEL 1</button>
+        <button id="openCreditsBtn" class="btn-outline liquid-btn" aria-label="Credits">©</button>
+        <button id="mapControlToggle" class="btn-outline liquid-btn">CTRL: SWIPE</button>
+        <button id="quickPlayBtn" class="btn-primary liquid-btn">PLAY LEVEL 1</button>
       </div>
     </footer>
   </div>
@@ -141,13 +125,13 @@
   <!-- 3. SINGLE-BALL UPGRADE GARAGE -->
   <div id="garageScreen" class="overlay-screen hidden">
     <header class="top-bar">
-      <button id="closeGarageBtn" class="btn-outline">← MAP</button>
+      <button id="closeGarageBtn" class="btn-outline liquid-btn">← MAP</button>
       <div class="garage-title">BALL UPGRADES</div>
-      <div class="res-pill"><span class="emerald">◉</span> <b id="garageCoins">0</b></div>
+      <div class="res-pill liquid-glass"><span class="emerald">◉</span> <b id="garageCoins">0</b></div>
     </header>
 
     <div class="garage-body">
-      <div class="ball-preview-box">
+      <div class="ball-preview-box liquid-glass">
         <svg viewBox="0 0 120 120" width="84" height="84">
           <circle cx="60" cy="60" r="34" fill="#000000" stroke="#39FF88" stroke-width="3" />
           <circle cx="60" cy="60" r="46" fill="none" stroke="#6B8F63" stroke-width="1" stroke-dasharray="4 6" />
@@ -160,11 +144,11 @@
 
       <div id="upgradeList" class="upgrade-list"></div>
 
-      <button id="respecBtn" class="btn-outline respec-btn">REFUND ALL COINS (FREE RESPEC)</button>
+      <button id="respecBtn" class="btn-outline respec-btn liquid-btn">REFUND ALL COINS (FREE RESPEC)</button>
     </div>
   </div>
 
-  <!-- 4. MINIMAL IN-GAME HUD (ZERO MOVEMENT BUTTONS) -->
+  <!-- 4. MINIMAL IN-GAME HUD -->
   <div id="gameHud" class="game-hud hidden">
     <div class="hud-left">
       <div class="hud-lvl" id="hudLevel">LVL 1</div>
@@ -181,20 +165,21 @@
 
     <div class="hud-right">
       <div class="hud-coins"><span class="emerald">◉</span> <span id="hudCoins">0/8</span></div>
-      <button id="pauseRunBtn" class="hud-exit" aria-label="Pause game">||</button>
+      <button id="pauseRunBtn" class="hud-exit liquid-btn" aria-label="Pause game">||</button>
     </div>
   </div>
 
-  <!-- Subtle First-Run Controls Hint (fades out automatically) -->
-  <div id="controlHint" class="control-hint hidden"></div>
-  <div id="tutorialBanner" class="tutorial-banner hidden"></div>
+  <!-- Subtle First-Run Controls Hint -->
+  <div id="controlHint" class="control-hint liquid-glass hidden"></div>
+  <div id="tutorialBanner" class="tutorial-banner liquid-glass hidden"></div>
+
   <!-- ON-SCREEN MOBILE CONTROLS (Shown only in Buttons Mode) -->
   <div id="touchControls" class="touch-controls hidden">
-    <button id="btnSlide" class="touch-btn" aria-label="Slide or Power Slide">
+    <button id="btnSlide" class="touch-btn liquid-btn" aria-label="Slide or Power Slide">
       <span class="touch-arrow">↓</span>
       <span class="touch-label">SLIDE</span>
     </button>
-    <button id="btnJump" class="touch-btn" aria-label="Jump or Double Jump">
+    <button id="btnJump" class="touch-btn liquid-btn" aria-label="Jump or Double Jump">
       <span class="touch-arrow">↑</span>
       <span class="touch-label">JUMP</span>
     </button>
@@ -202,17 +187,16 @@
 
   <!-- 6. PAUSE OVERLAY -->
   <div id="pauseOverlay" class="overlay-screen result-backdrop hidden">
-    <div class="result-card">
+    <div class="result-card liquid-glass">
       <div class="pause-tag">PAUSED</div>
       <h2 id="pauseLevelTitle">LEVEL 1</h2>
       <div class="result-actions">
-        <button id="pauseResumeBtn" class="btn-primary">RESUME</button>
-        <button id="pauseControlToggle" class="btn-outline">CONTROLS: SWIPE</button>
-        
-        <button id="pauseMuteToggle" class="btn-outline">SOUND: ON</button>
+        <button id="pauseResumeBtn" class="btn-primary liquid-btn">RESUME</button>
+        <button id="pauseControlToggle" class="btn-outline liquid-btn">CONTROLS: SWIPE</button>
+        <button id="pauseMuteToggle" class="btn-outline liquid-btn">SOUND: ON</button>
         <div class="result-sub-actions">
-          <button id="pauseRestartBtn" class="btn-outline">RESTART</button>
-          <button id="pauseMapBtn" class="btn-outline">LEVEL MAP</button>
+          <button id="pauseRestartBtn" class="btn-outline liquid-btn">RESTART</button>
+          <button id="pauseMapBtn" class="btn-outline liquid-btn">LEVEL MAP</button>
         </div>
       </div>
     </div>
@@ -220,23 +204,24 @@
 
   <!-- 5. RESULT / RUPTURE OVERLAY -->
   <div id="resultOverlay" class="overlay-screen result-backdrop hidden">
-    <div class="result-card">
+    <div class="result-card liquid-glass">
       <div id="resultStars" class="result-stars">★★★</div>
       <h2 id="resultTitle">LEVEL CLEAR</h2>
       <div id="resultStats" class="result-stats"></div>
       <div id="resultTip" class="result-tip hidden"></div>
       <div class="result-actions">
-        <button id="resultPrimaryBtn" class="btn-primary">NEXT LEVEL</button>
+        <button id="resultPrimaryBtn" class="btn-primary liquid-btn">NEXT LEVEL</button>
         <div class="result-sub-actions">
-          <button id="resultGarageBtn" class="btn-outline">UPGRADES</button>
-          <button id="resultMapBtn" class="btn-outline">LEVEL MAP</button>
+          <button id="resultGarageBtn" class="btn-outline liquid-btn">UPGRADES</button>
+          <button id="resultMapBtn" class="btn-outline liquid-btn">LEVEL MAP</button>
         </div>
       </div>
     </div>
   </div>
+
   <!-- 7. CREDITS & COPYRIGHT OVERLAY -->
   <div id="creditsOverlay" class="overlay-screen result-backdrop hidden">
-    <div class="result-card credits-card">
+    <div class="result-card credits-card liquid-glass">
       <div class="credits-studio-tag">FIGARAZ STUDIOS</div>
       <h2>CREDITS</h2>
       <div class="credits-list">
@@ -249,9 +234,10 @@
         © 2026 FIGARAZ Studios <br>
         All rights reserved.
       </div>
-      <button id="closeCreditsBtn" class="btn-outline" style="width:100%; border-color:#FFFFFF;">CLOSE</button>
+      <button id="closeCreditsBtn" class="btn-outline liquid-btn" style="width:100%;">CLOSE</button>
     </div>
   </div>
+
   <script src="audio.js"></script>
   <script src="economy.js"></script>
   <script src="engine.js"></script>
