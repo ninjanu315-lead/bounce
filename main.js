@@ -365,7 +365,8 @@
     }
   });
 
-  function startLevel(levelId) {
+function startLevel(levelId) {
+    Audio.ensureContext();
     const level = Engine.generateLevel(levelId);
     const ball = new SoftBall(160, Engine.GROUND_Y, { ...Economy.data.upgrades });
 
@@ -632,8 +633,10 @@
             Audio.win();
           }
         } else if (ball.burst && !runState.ended) {
+          if (runState.burstTimer === 0) {
+            Audio.rupture();
+          }
           runState.burstTimer += dt;
-          if (runState.burstTimer === 0) Audio.rupture();
           if (runState.burstTimer > 0.85) {
             runState.ended = true;
             showResult(false);
