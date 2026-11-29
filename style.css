@@ -613,18 +613,20 @@ html, body {
 }
 
 /* Detailed boat swishes in from left, then snaps away */
+/* Detailed boat swishes in, holds a beat so couple is visible, then dissolves smoothly */
 .boat-detailed {
   opacity: 0;
+  transform-origin: 120px 110px;
   animation:
-    boatSwishIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards,
-    boatMorphOut 0.18s ease 0.68s forwards;
+    boatSwishIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    boatMorphOut 0.45s ease-in-out 0.95s forwards;
 }
 
-/* Doodle boat snaps in at 0.68s and holds crisp */
+/* Doodle boat cross-fades in smoothly over the detailed boat */
 .boat-doodle {
   opacity: 0;
   transform-origin: 120px 110px;
-  animation: doodleSnapIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1) 0.68s forwards;
+  animation: doodleMorphIn 0.45s ease-in-out 0.95s forwards;
 }
 
 .studio-wordmark {
@@ -636,7 +638,7 @@ html, body {
   letter-spacing: 8px;
   padding-left: 8px;
   opacity: 0;
-  animation: studioTextIn 0.35s ease 0.72s forwards;
+  animation: studioTextIn 0.45s ease 1.05s forwards;
 }
 
 .studio-sub {
@@ -647,30 +649,23 @@ html, body {
   padding-left: 5px;
   color: rgba(255, 255, 255, 0.65);
   opacity: 0;
-  animation: studioTextIn 0.35s ease 0.8s forwards;
-}
-
-.bounce-bumper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  animation: studioTextIn 0.45s ease 1.15s forwards;
 }
 
 @keyframes boatSwishIn {
-  0%   { transform: translateX(-120px) skewX(-6deg); opacity: 0; }
+  0%   { transform: translateX(-120px) skewX(-5deg); opacity: 0; }
   30%  { opacity: 1; }
   100% { transform: translateX(0) skewX(0deg); opacity: 1; }
 }
 
 @keyframes boatMorphOut {
-  0%   { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(0.92); }
+  0%   { opacity: 1; transform: scale(1); filter: blur(0px); }
+  100% { opacity: 0; transform: scale(0.95); filter: blur(2px); }
 }
 
-@keyframes doodleSnapIn {
-  0%   { opacity: 0; transform: scale(1.08); }
-  100% { opacity: 1; transform: scale(1); }
+@keyframes doodleMorphIn {
+  0%   { opacity: 0; transform: scale(1.04); filter: blur(2px); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0px); }
 }
 
 @keyframes studioTextIn {

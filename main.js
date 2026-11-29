@@ -68,8 +68,8 @@
         studioBumper.classList.add("hidden");
         bounceBumper.classList.remove("hidden");
         playBounceLogo();
-      }, 340);
-    }, 1550);
+      }, 380);
+    }, 2350);
   }
 
   function playBounceLogo() {
