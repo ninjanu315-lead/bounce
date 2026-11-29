@@ -14,6 +14,7 @@
   const tutorialBanner = document.getElementById("tutorialBanner");
   const touchControls = document.getElementById("touchControls");
   const pauseOverlay = document.getElementById("pauseOverlay");
+  const creditsOverlay = document.getElementById("creditsOverlay");
   const resultOverlay = document.getElementById("resultOverlay");
 
   const mapControlToggle = document.getElementById("mapControlToggle");
@@ -56,8 +57,22 @@
   mapControlToggle.addEventListener("click", handleToggleControlMode);
   pauseControlToggle.addEventListener("click", handleToggleControlMode);
 
-  // --- 1. ANIMATED STARTUP VECTOR LOGO ---
+  // --- 1. TWO-STAGE STARTUP (FIGARAZ Studios -> Animated bounce Logo) ---
   function playSplashAnimation() {
+    const studioBumper = document.getElementById("studioBumper");
+    const bounceBumper = document.getElementById("bounceBumper");
+
+    setTimeout(() => {
+      studioBumper.style.opacity = "0";
+      setTimeout(() => {
+        studioBumper.classList.add("hidden");
+        bounceBumper.classList.remove("hidden");
+        playBounceLogo();
+      }, 340);
+    }, 1550);
+  }
+
+  function playBounceLogo() {
     const trail = document.getElementById("trailPath");
     const bouncingO = document.getElementById("bouncingO");
     const totalLen = trail.getTotalLength();
@@ -213,6 +228,7 @@
     tutorialBanner.classList.add("hidden");
     touchControls.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
+    creditsOverlay.classList.add("hidden");
     resultOverlay.classList.add("hidden");
     garageScreen.classList.add("hidden");
     mapScreen.classList.remove("hidden");
@@ -227,11 +243,12 @@
     renderVisibleMapNodes();
   }
 
-  // --- 3. UPGRADE GARAGE ---
+  // --- 3. UPGRADE GARAGE & CREDITS ---
   function openGarage() {
     mapScreen.classList.add("hidden");
     resultOverlay.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
+    creditsOverlay.classList.add("hidden");
     garageScreen.classList.remove("hidden");
     renderGarage();
   }
@@ -284,6 +301,13 @@
     renderGarage();
   });
 
+  document.getElementById("openCreditsBtn").addEventListener("click", () => {
+    creditsOverlay.classList.remove("hidden");
+  });
+  document.getElementById("closeCreditsBtn").addEventListener("click", () => {
+    creditsOverlay.classList.add("hidden");
+  });
+
   // --- 4. GAMEPLAY LOOP & PAUSE ---
   let runState = null;
   let lastFrameTime = 0;
@@ -318,7 +342,7 @@
     openMap();
   });
 
-  // Auto-pause if the player switches tabs or gets a call
+  // Auto-pause on tab/app switch or window focus loss
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && runState && !runState.ended && !runState.paused) {
       pauseGame();
@@ -349,6 +373,7 @@
     mapScreen.classList.add("hidden");
     garageScreen.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
+    creditsOverlay.classList.add("hidden");
     resultOverlay.classList.add("hidden");
     tutorialBanner.classList.add("hidden");
     gameHud.classList.remove("hidden");
@@ -362,7 +387,7 @@
       ? "TAP ↑ JUMP / ↑↑ DOUBLE • TAP ↓ SLIDE / ↓↓ POWER SLIDE"
       : isTouch
         ? "SWIPE ↑ JUMP / ↑↑ DOUBLE • SWIPE ↓ SLIDE / ↓↓ POWER SLIDE"
-        : "↑ JUMP / ↑↑ DOUBLE • ↓ SLIDE / ↓↓ POWER SLIDE • P PAUSE";
+        : "↑ JUMP / ↑↑ DOUBLE • ↓ SLIDE / ↓↓ POWER SLIDE • ESC PAUSE";
     controlHint.classList.remove("hidden");
     setTimeout(() => controlHint.classList.add("hidden"), 3200);
 
@@ -389,6 +414,7 @@
     mapScreen.classList.add("hidden");
     garageScreen.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
+    creditsOverlay.classList.add("hidden");
     resultOverlay.classList.add("hidden");
     controlHint.classList.add("hidden");
     gameHud.classList.remove("hidden");
@@ -511,7 +537,7 @@
     }
   });
 
-  // On-Screen Buttons (Instant touchstart + mouse fallback for testing)
+  // On-Screen Buttons (Instant touchstart + mouse fallback)
   const btnJump = document.getElementById("btnJump");
   const btnSlide = document.getElementById("btnSlide");
 

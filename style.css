@@ -597,3 +597,134 @@ html, body {
 .touch-btn:active .touch-label {
   color: var(--emerald);
 }
+/* --- FIGARAZ STUDIOS MONOCHROME INTRO --- */
+.studio-bumper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.35s ease;
+}
+
+.studio-boat-svg {
+  width: min(58vw, 220px);
+  height: auto;
+  overflow: visible;
+}
+
+/* Detailed boat swishes in from left, then snaps away */
+.boat-detailed {
+  opacity: 0;
+  animation:
+    boatSwishIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    boatMorphOut 0.18s ease 0.68s forwards;
+}
+
+/* Doodle boat snaps in at 0.68s and holds crisp */
+.boat-doodle {
+  opacity: 0;
+  transform-origin: 120px 110px;
+  animation: doodleSnapIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1) 0.68s forwards;
+}
+
+.studio-wordmark {
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: clamp(22px, 6vw, 32px);
+  font-weight: 900;
+  color: #FFFFFF;
+  letter-spacing: 8px;
+  padding-left: 8px;
+  opacity: 0;
+  animation: studioTextIn 0.35s ease 0.72s forwards;
+}
+
+.studio-sub {
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 5px;
+  padding-left: 5px;
+  color: rgba(255, 255, 255, 0.65);
+  opacity: 0;
+  animation: studioTextIn 0.35s ease 0.8s forwards;
+}
+
+.bounce-bumper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes boatSwishIn {
+  0%   { transform: translateX(-120px) skewX(-6deg); opacity: 0; }
+  30%  { opacity: 1; }
+  100% { transform: translateX(0) skewX(0deg); opacity: 1; }
+}
+
+@keyframes boatMorphOut {
+  0%   { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.92); }
+}
+
+@keyframes doodleSnapIn {
+  0%   { opacity: 0; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes studioTextIn {
+  0%   { opacity: 0; transform: translateY(5px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* --- CREDITS & COPYRIGHT MODAL (Monochrome Studio Card) --- */
+.credits-card {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.credits-studio-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 3.5px;
+  color: rgba(255, 255, 255, 0.65);
+  margin-bottom: 6px;
+}
+
+.credits-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 14px 0;
+  margin-bottom: 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.credit-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: right;
+}
+
+.credit-row span {
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 1px;
+  text-align: left;
+}
+
+.credit-row b {
+  color: #FFFFFF;
+}
+
+.copyright-note {
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.55);
+  margin-bottom: 18px;
+}
